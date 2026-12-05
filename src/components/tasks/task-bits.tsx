@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useOptimistic, useTransition } from "react";
-import { Building2Icon, HandshakeIcon, PackageIcon, UserIcon } from "lucide-react";
+import { Building2Icon, FolderKanbanIcon, HandshakeIcon, PackageIcon, UserIcon } from "lucide-react";
 import { toast } from "sonner";
 import { DueBadge } from "@/components/due-badge";
 import { PersonAvatar } from "@/components/person-avatar";
@@ -26,9 +26,10 @@ export function PriorityBadge({ priority }: { priority: TaskPriority }) {
 }
 
 /** Little links to whatever the task is about. */
-export function TaskLinks({ task }: { task: TaskWithLinks }) {
+export function TaskLinks({ task, hideProject }: { task: TaskWithLinks; hideProject?: boolean }) {
   const chips = [
-    task.contact && { href: `/contacts/${task.contact.id}`, label: contactName(task.contact), Icon: UserIcon },
+    !hideProject && task.project &&{ href: `/projects/${task.project.id}`, label: task.project.name, Icon: FolderKanbanIcon },
+    task.contact &&{ href: `/contacts/${task.contact.id}`, label: contactName(task.contact), Icon: UserIcon },
     task.deal && { href: `/deals/${task.deal.id}`, label: task.deal.name, Icon: HandshakeIcon },
     task.product && { href: `/products/${task.product.id}`, label: task.product.name, Icon: PackageIcon },
   ].filter(Boolean) as { href: string; label: string; Icon: typeof Building2Icon }[];
@@ -76,7 +77,17 @@ export function TaskCheckbox({ task }: { task: Pick<TaskWithLinks, "id" | "statu
 }
 
 /** One task in a list. */
-export function TaskRow({ task, assignee, showAssignee = true }: { task: TaskWithLinks; assignee?: Profile; showAssignee?: boolean }) {
+export function TaskRow({
+  task,
+  assignee,
+  showAssignee = true,
+  hideProject,
+}: {
+  task: TaskWithLinks;
+  assignee?: Profile;
+  showAssignee?: boolean;
+  hideProject?: boolean; // on the project's own page
+}) {
   const done = task.status === "done";
   return (
     <li className="flex items-start gap-3 py-2.5">
@@ -89,7 +100,7 @@ export function TaskRow({ task, assignee, showAssignee = true }: { task: TaskWit
           {!done && task.due_date && <DueBadge date={task.due_date} />}
           {!done && task.priority !== "medium" && <PriorityBadge priority={task.priority} />}
           {task.status === "in_progress" && <Badge variant="outline" className="font-normal">In progress</Badge>}
-          <TaskLinks task={task} />
+          <TaskLinks task={task} hideProject={hideProject} />
         </div>
       </div>
       {showAssignee && assignee && (

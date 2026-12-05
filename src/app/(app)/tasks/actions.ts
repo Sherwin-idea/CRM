@@ -18,6 +18,7 @@ const schema = z.object({
   contact_id: z.uuid().nullable(),
   deal_id: z.uuid().nullable(),
   product_id: z.uuid().nullable(),
+  project_id: z.uuid().nullable(),
 });
 
 function read(formData: FormData) {
@@ -31,17 +32,19 @@ function read(formData: FormData) {
     contact_id: text(formData, "contact_id"),
     deal_id: text(formData, "deal_id"),
     product_id: text(formData, "product_id"),
+    project_id: text(formData, "project_id"),
   });
 }
 
 /** Every page that can show a task. */
-function refresh(t?: { contact_id?: string | null; deal_id?: string | null; product_id?: string | null }) {
+function refresh(t?: { contact_id?: string | null; deal_id?: string | null; product_id?: string | null; project_id?: string | null }) {
   revalidatePath("/tasks");
   revalidatePath("/");
   revalidatePath("/calendar");
   if (t?.contact_id) revalidatePath(`/contacts/${t.contact_id}`);
   if (t?.deal_id) revalidatePath(`/deals/${t.deal_id}`);
   if (t?.product_id) revalidatePath(`/products/${t.product_id}`);
+  if (t?.project_id) revalidatePath(`/projects/${t.project_id}`);
 }
 
 /** Where to go after saving: back where the person came from, if that's a page in the app. */
@@ -82,7 +85,7 @@ export async function updateTask(id: string, _prev: ActionState, formData: FormD
   const parsed = read(formData);
   if (!parsed.success) return { fieldErrors: fieldErrorsFrom(parsed.error.issues) };
   const supabase = await createClient();
-  const { data: before } = await supabase.from("tasks").select("status, contact_id, deal_id, product_id").eq("id", id).single();
+  const { data: before } = await supabase.from("tasks").select("status, contact_id, deal_id, product_id, project_id").eq("id", id).single();
   const changes: Record<string, unknown> = { ...parsed.data };
   if (before && before.status !== parsed.data.status) changes.position = await nextPosition(supabase, parsed.data.status);
   const { error } = await supabase.from("tasks").update(changes).eq("id", id);
@@ -101,7 +104,7 @@ export async function toggleTaskDone(id: string, done: boolean): Promise<{ error
     .from("tasks")
     .update({ status, position: await nextPosition(supabase, status) })
     .eq("id", id)
-    .select("contact_id, deal_id, product_id")
+    .select("contact_id, deal_id, product_id, project_id")
     .single();
   if (error) return { error: error.message };
   refresh(data);
@@ -116,7 +119,7 @@ export async function moveTask(id: string, status: string, position: number): Pr
     .from("tasks")
     .update({ status, position })
     .eq("id", id)
-    .select("contact_id, deal_id, product_id")
+    .select("contact_id, deal_id, product_id, project_id")
     .single();
   if (error) return { error: error.message };
   refresh(data);
@@ -125,7 +128,7 @@ export async function moveTask(id: string, status: string, position: number): Pr
 export async function deleteTask(id: string): Promise<{ error: string } | void> {
   await getCurrentProfile();
   const supabase = await createClient();
-  const { data, error } = await supabase.from("tasks").delete().eq("id", id).select("contact_id, deal_id, product_id").single();
+  const { data, error } = await supabase.from("tasks").delete().eq("id", id).select("contact_id, deal_id, product_id, project_id").single();
   if (error) return { error: `Couldn't delete: ${error.message}` };
   refresh(data);
   redirect("/tasks");

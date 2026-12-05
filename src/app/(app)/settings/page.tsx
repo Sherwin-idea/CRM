@@ -2,13 +2,21 @@ import { PageHeader } from "@/components/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCurrentProfile, getProfiles } from "@/lib/auth";
 import { listChannels } from "@/lib/data/catalog";
+import { getSettings, listLedgerCategories } from "@/lib/data/money";
 import { ChannelsEditor } from "./channels-editor";
+import { CategoriesEditor, GstForm } from "./money-settings";
 import { ChangePasscodeForm, ProfileForm, ResetPartnerForm } from "./settings-forms";
 
 export const metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
-  const [me, people, channels] = await Promise.all([getCurrentProfile(), getProfiles(), listChannels()]);
+  const [me, people, channels, settings, categories] = await Promise.all([
+    getCurrentProfile(),
+    getProfiles(),
+    listChannels(),
+    getSettings(),
+    listLedgerCategories(),
+  ]);
   const partner = people.find((p) => p.id !== me.id);
 
   return (
@@ -55,8 +63,29 @@ export default async function SettingsPage() {
             <ChannelsEditor channels={channels} />
           </CardContent>
         </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>GST / HST</CardTitle>
+            <CardDescription>
+              Off until you register. Under $30,000 in sales over four quarters you generally don&apos;t have to, but
+              check with an accountant.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <GstForm settings={settings} />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Income & expense categories</CardTitle>
+            <CardDescription>Used for money entries and monthly budgets.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <CategoriesEditor categories={categories} />
+          </CardContent>
+        </Card>
         <p className="text-xs text-muted-foreground">
-          More settings (GST, budget categories, Gmail, store connection) arrive in later phases.
+          Gmail, Google Calendar and store connection settings arrive in later phases.
         </p>
       </div>
     </>

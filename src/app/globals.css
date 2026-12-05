@@ -129,6 +129,39 @@
   }
 }
 
+/* Printing: plain white page, sensible margins, keep sections together. */
+@media print {
+  @page {
+    size: letter;
+    margin: 14mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  .print-page section {
+    break-inside: avoid;
+  }
+}
+
+/* Charts — colours from the validated data-viz palette (series 1 blue, series 2 orange), light and dark. */
+.viz-root {
+  --viz-series-1: #257de0;
+  --viz-series-2: #f47230;
+  --viz-grid: #e7e7e7;
+  --viz-axis: #c2c2c2;
+  --viz-ink-2: #666666;
+  --viz-hover: rgba(11, 11, 11, 0.04);
+}
+.dark .viz-root {
+  --viz-series-1: #338ced;
+  --viz-series-2: #e76624;
+  --viz-grid: #303030;
+  --viz-axis: #474747;
+  --viz-ink-2: #9c9c9c;
+  --viz-hover: rgba(255, 255, 255, 0.06);
+}
+
 /* Calendar (FullCalendar) — match the app's colours, light and dark. */
 .crm-calendar {
   --fc-border-color: var(--border);

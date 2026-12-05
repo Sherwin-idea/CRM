@@ -23,7 +23,7 @@ type Props = {
   action: (prev: ActionState, formData: FormData) => Promise<ActionState>;
   task?: Partial<Task>;
   people: Profile[];
-  links: { contacts: Option[]; deals: Option[]; products: Option[] };
+  links: { contacts: Option[]; deals: Option[]; products: Option[]; projects: Option[] };
   returnTo: string;
   isEdit: boolean;
 };
@@ -69,8 +69,11 @@ export function TaskForm({ action, task, people, links, returnTo, isEdit }: Prop
         <Textarea id="description" name="description" rows={3} defaultValue={task?.description ?? ""} />
       </Field>
 
-      <fieldset className="grid gap-4 sm:grid-cols-3">
+      <fieldset className="grid gap-4 sm:grid-cols-2">
         <legend className="mb-2 text-sm font-medium">Linked to (optional)</legend>
+        <Field label="Project" htmlFor="project_id">
+          <LinkSelect id="project_id" options={links.projects} value={task?.project_id} />
+        </Field>
         <Field label="Contact" htmlFor="contact_id">
           <LinkSelect id="contact_id" options={links.contacts} value={task?.contact_id} />
         </Field>
@@ -81,7 +84,6 @@ export function TaskForm({ action, task, people, links, returnTo, isEdit }: Prop
           <LinkSelect id="product_id" options={links.products} value={task?.product_id} />
         </Field>
       </fieldset>
-      <p className="-mt-2 text-xs text-muted-foreground">Projects arrive in Phase 4.</p>
 
       {state?.error && <p className="text-sm text-destructive">{state.error}</p>}
       <div className="flex gap-2">

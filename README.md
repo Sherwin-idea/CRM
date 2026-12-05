@@ -2,7 +2,7 @@
 
 A private, two-person CRM for our online print-on-demand business: contacts, orders, profit tracking, tasks, Gmail and more. It runs on desktop and phone.
 
-> **Status:** Phase 3 done: Tasks, Deals pipeline, Calendar.
+> **Status:** Phase 4 done: Money (income/expenses, budgets, charts, GST), Projects with progress reports.
 > **Live site:** https://crm-red-kappa-83.vercel.app
 > The name "CRM" is a placeholder. Change `NEXT_PUBLIC_APP_NAME` once we pick a name.
 
@@ -15,6 +15,7 @@ A private, two-person CRM for our online print-on-demand business: contacts, ord
 | **Next.js** (v16) + TypeScript | The app itself: pages and server code in one project | Free |
 | **FullCalendar** (v6) | The calendar views | Free |
 | **dnd-kit** | Drag and drop on the task and deal boards (mouse and touch) | Free |
+| **Recharts** (v3) | Money charts | Free |
 | **Tailwind CSS + shadcn/ui** | Styling and ready-made buttons, cards and forms | Free |
 | **Supabase** | Our shared database (Postgres) and logins. Database `crm-db`, region Canada (Central), created and managed through Vercel → Storage | Free tier |
 | **Vercel** | Hosts the website at a public URL and rebuilds it on every GitHub push. Project `crm` | Free (Hobby) |
@@ -68,6 +69,26 @@ saved or its status changes. Nothing can end up half-updated.
 
 ---
 
+## Money, budgets and projects
+
+- **Money → Entries** lists every income and expense. Orders and restocks add theirs automatically; add everything
+  else (ads, samples, packaging, software, design tools…) with **Add income / expense**.
+- **Automatic entries are locked**: change the order or restock instead. The only thing you can change on them is
+  which project they count toward. Hand-made entries can be edited or deleted freely. (Enforced by the database.)
+- **GST/HST**: off until you turn it on in **Settings** (set the rate: 5 for GST, 13/15 for HST). Amounts are entered
+  *before* GST; the GST box fills in automatically and can be overwritten. Order tax is recorded as GST collected.
+- **Money → Overview**: this month's income, expenses and net profit; charts of income vs expenses, net profit trend
+  and spending by category (each has "Show as table").
+- **Money → Budget**: plan an amount per category for a month, see actual and what's left (red when over).
+  "Copy last month's plan" fills in the categories you haven't planned yet.
+- **Categories** are managed in **Settings**. Built-in automatic ones (Sales, COGS, fees, inventory purchases) can
+  be renamed but not deleted; others can be deleted once nothing uses them.
+- **Projects** group tasks (progress = share of tasks done), track spending against a budget (expenses linked to
+  the project), and keep a log of progress updates. **Progress report** opens a one-page printable summary;
+  use the browser's print dialog to print or "Save as PDF".
+
+---
+
 ## Tasks, deals and the calendar
 
 - **Tasks** have an assignee, priority, status (To do / In progress / Done), due date, and can be linked to a contact,
@@ -90,7 +111,7 @@ To re-check all of the above in seconds after any change to the database code:
 npm run db:test
 ```
 
-It runs ~30 checks inside a transaction that is rolled back, so it never leaves data behind.
+It runs ~35 checks inside a transaction that is rolled back, so it never leaves data behind.
 
 ---
 
@@ -200,28 +221,32 @@ src/
       deals/            Pipeline board, new, detail (stage buttons, interactions, tasks), edit
       calendar/         Month / week / day / list calendar with event add/edit dialog
       interactions/     Shared code for logging interactions on contacts and deals
+      projects/         List, new, project page (tasks, money, updates log), edit
+      money/            Overview (charts), Entries (list, add, edit), Budget
       orders/           List, new, detail (status buttons, money, books entries), edit
       contacts/         List, new, detail (customer history + interactions timeline), edit
       companies/        List, new, detail, edit
       products/         Catalog, new, detail (margin, stock, restock/adjust), edit
       inventory/        In-house stock levels, low-stock alerts, stock value
       settings/         Name, colour, passcodes, sales channels & fees
+    (print)/            Printable pages without the app frame (project progress report)
     signout/            Clears a sign-in that no longer matches a person
     api/calendar/       Feeds the calendar (signed-in only)
       */actions.ts      "Server actions": the code that saves/deletes things, always checks you're signed in
   components/
     ui/                 shadcn/ui building blocks (button, card, input…)
     app-shell/          Sidebar, bottom tabs, account menu
-    contacts/ companies/ interactions/ products/ inventory/ orders/ tasks/ deals/ calendar/   Per-feature pieces
+    contacts/ companies/ interactions/ products/ inventory/ orders/ tasks/ deals/ calendar/ money/ projects/   Per-feature pieces
     kanban.tsx          Reusable drag-and-drop board (tasks and deals)
   lib/
     auth.ts             "Who is signed in?" helpers
     passcode.ts         Passcode rules and the 5-tries lockout
     dates.ts            Time zone, "today", overdue/this-week highlighting
     money.ts            Dollars ↔ cents, CAD formatting, fee estimates
+    months.ts           "YYYY-MM" month helpers for budgets and charts
     photos.ts           Product photo storage (bucket "product-photos")
     types.ts            Shapes of database rows + dropdown labels (types, statuses, sources)
-    data/               Reading data for pages (contacts, interactions, catalog, orders, tasks, deals, calendar)
+    data/               Reading data for pages (contacts, interactions, catalog, orders, tasks, deals, calendar, money, projects)
     supabase/           Database connections (server: as you / admin; client: browser, photo uploads only)
 .env.example            Template for the private settings file
 .env.local              Your private settings (downloaded with vercel env pull; never committed)
@@ -235,7 +260,7 @@ src/
 - [x] **Phase 1:** Database, 6-digit passcode login, Contacts, Companies, Interactions
 - [x] **Phase 2:** Products, Inventory, Orders with automatic income/COGS/fees, Customer history
 - [x] **Phase 3:** Tasks, Deals pipeline, Calendar
-- [ ] **Phase 4:** Budgeting, Projects, progress reports
+- [x] **Phase 4:** Budgeting, Projects, progress reports
 - [ ] **Phase 5:** Dashboard and Reports with CSV export
 - [ ] **Phase 6:** Store integration (platform to be chosen)
 - [ ] **Phase 7:** Gmail and Google Calendar

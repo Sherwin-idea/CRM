@@ -31,6 +31,7 @@ export default async function NewTaskPage({ searchParams }: PageProps<"/tasks/ne
           contact_id: has(links.contacts, one("contact")),
           deal_id: has(links.deals, one("deal")),
           product_id: has(links.products, one("product")),
+          project_id: has(links.projects, one("project")),
         }}
       />
     </>

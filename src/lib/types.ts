@@ -212,6 +212,7 @@ export type Task = {
   contact_id: string | null;
   deal_id: string | null;
   product_id: string | null;
+  project_id: string | null;
   priority: TaskPriority;
   status: TaskStatus;
   due_date: string | null;
@@ -226,6 +227,7 @@ export type TaskWithLinks = Task & {
   contact: { id: string; first_name: string; last_name: string | null } | null;
   deal: { id: string; name: string } | null;
   product: { id: string; name: string } | null;
+  project: { id: string; name: string } | null;
 };
 
 export const DEAL_STAGES = ["new", "contacted", "proposal", "negotiation", "won", "lost"] as const;
@@ -282,6 +284,70 @@ export type CalendarEvent = {
   deal_id: string | null;
   product_id: string | null;
 };
+
+// ─── Phase 4: money, budgets, projects ───────────────────────
+
+export type AppSettings = { gst_enabled: boolean; gst_rate: number };
+
+export type LedgerKind = "income" | "expense";
+export type LedgerCategory = {
+  id: string;
+  name: string;
+  kind: LedgerKind;
+  affects_profit: boolean;
+  system_key: string | null;
+  sort_order: number;
+};
+
+export const LEDGER_SOURCE_LABELS = { manual: "Entered by hand", order: "From an order", restock: "From a restock" } as const;
+export type LedgerSource = keyof typeof LEDGER_SOURCE_LABELS;
+
+export type LedgerEntry = {
+  id: string;
+  entry_date: string;
+  kind: LedgerKind;
+  category_id: string;
+  amount_cents: number;
+  gst_cents: number;
+  description: string | null;
+  source: LedgerSource;
+  order_id: string | null;
+  restock_id: string | null;
+  project_id: string | null;
+  created_by: string | null;
+  created_at: string;
+};
+
+export type LedgerEntryWithLinks = LedgerEntry & {
+  category: Pick<LedgerCategory, "id" | "name" | "kind" | "affects_profit"> | null;
+  order: { id: string; order_number: number } | null;
+  project: { id: string; name: string } | null;
+};
+
+export const PROJECT_STATUSES = ["planning", "active", "on_hold", "completed", "cancelled"] as const;
+export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
+export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
+  planning: "Planning",
+  active: "Active",
+  on_hold: "On hold",
+  completed: "Completed",
+  cancelled: "Cancelled",
+};
+
+export type Project = {
+  id: string;
+  name: string;
+  description: string | null;
+  status: ProjectStatus;
+  owner_id: string | null;
+  start_date: string | null;
+  due_date: string | null;
+  budget_cents: number | null;
+  created_by: string | null;
+  created_at: string;
+};
+
+export type ProjectUpdate = { id: string; project_id: string; body: string; created_by: string | null; created_at: string };
 
 export function contactName(c: Pick<Contact, "first_name" | "last_name">): string {
   return [c.first_name, c.last_name].filter(Boolean).join(" ");

@@ -104,6 +104,32 @@ try {
   }
   check("POD stock never changes", (await one("select stock_qty from products where id=$1", [pod.id])).stock_qty, 0);
 
+  // ── Phase 4: automatic money entries are protected; manual ones are free to edit ──
+  const refused = async (label, sql, params) => {
+    await q("savepoint p4");
+    try { await q(sql, params); check(label, "allowed", "refused"); }
+    catch { await q("rollback to savepoint p4"); check(label, "refused", "refused"); }
+  };
+  const sales = await one("select id from ledger_categories where system_key='sales'");
+  const ads = await one("select id from ledger_categories where name='Ads & marketing'");
+  const manual = await one(
+    "insert into ledger_entries (entry_date, kind, category_id, amount_cents, source) values (current_date, 'expense', $1, 2500, 'manual') returning id",
+    [ads.id]);
+  await q("update ledger_entries set amount_cents = 3000 where id=$1", [manual.id]);
+  check("manual entry can be edited", (await one("select amount_cents from ledger_entries where id=$1", [manual.id])).amount_cents, 3000);
+  await refused("hand-made 'order' entry refused",
+    "insert into ledger_entries (entry_date, kind, category_id, amount_cents, source) values (current_date, 'income', $1, 100, 'order')", [sales.id]);
+  const auto = await one("select id from ledger_entries where source='restock' limit 1");
+  await refused("editing an automatic entry's amount refused", "update ledger_entries set amount_cents = 1 where id=$1", [auto.id]);
+  await refused("deleting an automatic entry refused", "delete from ledger_entries where id=$1", [auto.id]);
+  const proj = await one("insert into projects (name) values ('Zz project') returning id");
+  await q("update ledger_entries set project_id=$1 where id=$2", [proj.id, auto.id]);
+  check("automatic entry can be linked to a project", (await one("select project_id from ledger_entries where id=$1", [auto.id])).project_id, proj.id);
+  const tempMug = await one("insert into products (name, fulfillment, price_cents) values ('Zz temp', 'inhouse', 100) returning id");
+  await q("select record_restock($1, 2, 100, current_date)", [tempMug.id]);
+  await q("delete from products where id=$1", [tempMug.id]);
+  check("deleting a product removes its restock entries", (await one("select count(*)::int n from restocks where product_id=$1", [tempMug.id])).n, 0);
+
   // ── Phase 3: tasks, deals, interactions ──
   const task = await one("insert into tasks (title) values ('Zz task') returning id, completed_at");
   check("new task not completed", task.completed_at, null);

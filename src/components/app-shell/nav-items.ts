@@ -1,6 +1,7 @@
 import {
   Building2Icon,
   CalendarIcon,
+  FolderKanbanIcon,
   HandshakeIcon,
   HomeIcon,
   ListTodoIcon,
@@ -8,13 +9,14 @@ import {
   SettingsIcon,
   ShoppingBagIcon,
   UsersIcon,
+  WalletIcon,
   WarehouseIcon,
   type LucideIcon,
 } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon };
 
-// Main navigation (desktop sidebar). Later phases add Projects, Money and Reports.
+// Main navigation (desktop sidebar). Phase 5 adds Reports.
 export const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Home", icon: HomeIcon },
   { href: "/tasks", label: "Tasks", icon: ListTodoIcon },
@@ -22,9 +24,11 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/contacts", label: "Contacts", icon: UsersIcon },
   { href: "/companies", label: "Companies", icon: Building2Icon },
   { href: "/deals", label: "Deals", icon: HandshakeIcon },
+  { href: "/projects", label: "Projects", icon: FolderKanbanIcon },
   { href: "/orders", label: "Orders", icon: ShoppingBagIcon },
   { href: "/products", label: "Products", icon: PackageIcon },
   { href: "/inventory", label: "Inventory", icon: WarehouseIcon },
+  { href: "/money", label: "Money", icon: WalletIcon },
   { href: "/settings", label: "Settings", icon: SettingsIcon },
 ];
 
@@ -36,6 +40,7 @@ export const QUICK_ADD = [
   { href: "/tasks/new", label: "New task" },
   { href: "/contacts/new", label: "New contact" },
   { href: "/orders/new", label: "New order" },
+  { href: "/money/entries/new", label: "Add expense" },
   { href: "/deals/new", label: "New deal" },
   { href: "/inventory", label: "Stock adjustment" },
 ];

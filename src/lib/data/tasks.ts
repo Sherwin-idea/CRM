@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { TASK_PRIORITIES, TASK_STATUSES, type TaskWithLinks } from "@/lib/types";
 
 const SELECT =
-  "*, contact:contacts(id, first_name, last_name), deal:deals(id, name), product:products(id, name)";
+  "*, contact:contacts(id, first_name, last_name), deal:deals(id, name), product:products(id, name), project:projects(id, name)";
 
 export type TaskQuery = {
   assignee?: string; // a profile id, "none", or blank for everyone
@@ -15,6 +15,7 @@ export type TaskQuery = {
   contactId?: string;
   dealId?: string;
   productId?: string;
+  projectId?: string;
 };
 
 export async function listTasks(query: TaskQuery = {}): Promise<TaskWithLinks[]> {
@@ -28,6 +29,7 @@ export async function listTasks(query: TaskQuery = {}): Promise<TaskWithLinks[]>
   if (query.contactId) req = req.eq("contact_id", query.contactId);
   if (query.dealId) req = req.eq("deal_id", query.dealId);
   if (query.productId) req = req.eq("product_id", query.productId);
+  if (query.projectId) req = req.eq("project_id", query.projectId);
   const q = query.q?.replace(/[,()%*\\"]/g, " ").trim();
   if (q) req = req.or(`title.ilike.%${q}%,description.ilike.%${q}%`);
   req = req.order("due_date", { ascending: true, nullsFirst: false }).order("position");
@@ -70,15 +72,20 @@ export function groupByDue(tasks: TaskWithLinks[]): TaskGroup[] {
 /** Options for the "linked to" pickers on task and event forms. */
 export async function linkOptions() {
   const supabase = await createClient();
-  const [{ data: contacts }, { data: deals }, { data: products }] = await Promise.all([
+  const [{ data: contacts }, { data: deals }, { data: products }, { data: projects }] = await Promise.all([
     supabase.from("contacts").select("id, first_name, last_name").order("first_name").limit(2000),
     supabase.from("deals").select("id, name, stage").order("name").limit(1000),
     supabase.from("products").select("id, name, active").order("name").limit(1000),
+    supabase.from("projects").select("id, name, status").order("name").limit(500),
   ]);
   return {
     contacts: (contacts ?? []).map((c) => ({ id: c.id, label: [c.first_name, c.last_name].filter(Boolean).join(" ") })),
     deals: (deals ?? []).map((d) => ({ id: d.id, label: d.name })),
     products: (products ?? []).map((p) => ({ id: p.id, label: p.active ? p.name : `${p.name} (inactive)` })),
+    projects: (projects ?? []).map((p) => ({
+      id: p.id,
+      label: p.status === "completed" || p.status === "cancelled" ? `${p.name} (${p.status})` : p.name,
+    })),
   };
 }
 export type LinkOptions = Awaited<ReturnType<typeof linkOptions>>;
