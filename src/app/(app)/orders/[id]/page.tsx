@@ -42,7 +42,7 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
             Order #{order.order_number} <OrderStatusBadge status={order.status} />
           </span>
         }
-        description={`${formatDate(order.order_date)}${order.channel ? ` · ${order.channel.name}` : ""}`}
+        description={`${formatDate(order.order_date)}${order.channel ? ` · ${order.channel.name}` : ""}${order.external_ref ? ` · store order ${order.external_ref}` : ""}`}
         actions={
           <>
             <ButtonLink href={`/orders/${id}/edit`} variant="outline">

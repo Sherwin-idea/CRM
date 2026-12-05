@@ -1,0 +1,4 @@
+Order number,Order date,Customer email,Customer name,Product,SKU,Quantity,Item price,Shipping,Discount,Tax,Fees,Status
+A-1001,2026-12-01,jane@example.com,Jane Doe,Example Tee,,2,30.00,8.00,0,0,,Paid
+A-1001,2026-12-01,jane@example.com,Jane Doe,Example Mug,,1,20.00,,,,,Paid
+A-1002,2026-12-02,,Sam Lee,Example Tee,,1,30.00,0,5.00,0,1.20,Shipped

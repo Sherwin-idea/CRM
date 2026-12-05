@@ -150,6 +150,42 @@ try {
   await q("savepoint s2");
   try { await q("insert into interactions (type, summary) values ('note', 'orphan')"); check("interaction with no contact or deal refused", "allowed", "refused"); }
   catch { await q("rollback to savepoint s2"); check("interaction with no contact or deal refused", "refused", "refused"); }
+
+  // ── Phase 6: CSV order import and undo ──
+  const etsy = (await one("select id from sales_channels where name = 'Etsy'")).id;
+  const mugStock = async () => (await one("select stock_qty from products where id=$1", [mug.id])).stock_qty;
+  const stockBefore = await mugStock();
+  const ordersBefore = (await one("select count(*)::int n from orders")).n;
+  const payload = {
+    file_name: "zz-test.csv", channel_id: etsy, create_contacts: true, mapping: { ref: "Order ID" },
+    new_products: [{ key: "p1", name: "Zz Imported Hoodie", sku: "", fulfillment: "pod", price_cents: 5000, cost_cents: 2000 }],
+    orders: [
+      { ref: "ZZ-9001", order_date: "2026-12-01", status: "shipped", discount_cents: 0, shipping_charged_cents: 500, tax_cents: 0, fees_cents: 200,
+        customer: { email: "ZZ@test.invalid", first_name: "Zz", last_name: "" },
+        items: [{ product_id: mug.id, description: "Zz Mug", quantity: 2, unit_price_cents: 2000 }] },
+      { ref: "ZZ-9002", order_date: "2026-12-02", status: "paid", discount_cents: 0, shipping_charged_cents: 0, tax_cents: 0, fees_cents: 0,
+        customer: { email: "zz-new@test.invalid", first_name: "Zz New", last_name: "Buyer" },
+        items: [{ product_key: "p1", description: "Zz Imported Hoodie", quantity: 1, unit_price_cents: 5000 }] },
+    ],
+  };
+  const res = await one("select import_orders($1) r", [JSON.stringify(payload)]);
+  check("import → 2 orders, 1 new contact, 1 new product",
+    [res.r.imported, res.r.skipped, res.r.contacts_created, res.r.products_created], [2, 0, 1, 1]);
+  check("import matched existing customer by email (case-insensitive)",
+    (await one("select c.email from orders o join contacts c on c.id=o.contact_id where o.external_ref='ZZ-9001'")).email, "zz@test.invalid");
+  check("imported shipped order took stock", await mugStock(), stockBefore - 2);
+  check("imported POD order COGS from new product cost",
+    (await one("select i.unit_cost_cents from orders o join order_items i on i.order_id=o.id where o.external_ref='ZZ-9002'")).unit_cost_cents, 2000);
+  check("imported order has income entry",
+    (await one("select count(*)::int n from ledger_entries e join orders o on o.id=e.order_id where o.external_ref='ZZ-9002' and e.kind='income'")).n, 1);
+  const again = await one("select import_orders($1) r", [JSON.stringify({ ...payload, new_products: [], orders: payload.orders.map((o) => ({ ...o, items: [{ product_id: mug.id, description: "x", quantity: 1, unit_price_cents: 1 }] })) })]);
+  check("same file again → both skipped, no import recorded", [again.r.imported, again.r.skipped, again.r.import_id], [0, 2, null]);
+  check("mapping remembered on the channel", (await one("select import_mapping from sales_channels where id=$1", [etsy])).import_mapping, { ref: "Order ID" });
+  const undone = await one("select undo_import($1) r", [res.r.import_id]);
+  check("undo → 2 orders, 1 contact, 1 product removed", [undone.r.orders, undone.r.contacts, undone.r.products], [2, 1, 1]);
+  check("undo → stock back", await mugStock(), stockBefore);
+  check("undo → order count back", (await one("select count(*)::int n from orders")).n, ordersBefore);
+  check("undo → existing customer kept", (await one("select count(*)::int n from contacts where email='zz@test.invalid'")).n, 1);
 } catch (e) {
   failures++;
   console.log("CRASH ", e.message, e.where ?? "");

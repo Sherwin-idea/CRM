@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
     // Product photos are served from our Supabase storage bucket.
     remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" }],
   },
+  experimental: {
+    // Order imports send the checked orders to the server in one go (default limit is 1 MB).
+    serverActions: { bodySizeLimit: "4mb" },
+  },
   turbopack: {
     rules: {
       "*.css": {

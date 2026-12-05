@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PlusIcon } from "lucide-react";
+import { FileUpIcon, PlusIcon } from "lucide-react";
 import { ButtonLink } from "@/components/button-link";
 import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 import { PageHeader } from "@/components/page-header";
@@ -31,13 +31,18 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
         title="Orders"
         description={`${orders.length} ${orders.length === 1 ? "order" : "orders"} · sales ${formatMoney(sales)} · profit ${formatMoney(profit)}`}
         actions={
-          <ButtonLink href="/orders/new">
-            <PlusIcon /> New order
-          </ButtonLink>
+          <>
+            <ButtonLink href="/orders/import" variant="outline">
+              <FileUpIcon /> Import
+            </ButtonLink>
+            <ButtonLink href="/orders/new">
+              <PlusIcon /> New order
+            </ButtonLink>
+          </>
         }
       />
       <UrlFilters
-        placeholder="Search order #, customer, tracking…"
+        placeholder="Search order #, store order #, customer, tracking…"
         filters={[
           {
             key: "status",
@@ -51,7 +56,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
 
       {orders.length === 0 ? (
         <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
-          No orders here yet. Store orders will be imported automatically in Phase 6; until then, add them with “New order”.
+          No orders here yet. Add one with “New order”, or bring in a CSV file from your store with “Import”.
         </div>
       ) : (
         <>
@@ -61,7 +66,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
                 <Link href={`/orders/${o.id}`} className="flex items-center justify-between gap-3 p-3 active:bg-muted">
                   <div className="min-w-0">
                     <p className="font-medium">
-                      #{o.order_number} <span className="font-normal text-muted-foreground">· {formatDate(o.order_date)}</span>
+                      #{o.order_number} <span className="font-normal text-muted-foreground">· {formatDate(o.order_date)}{o.external_ref ? ` · store #${o.external_ref}` : ""}</span>
                     </p>
                     <p className="truncate text-sm text-muted-foreground">{o.contact ? contactName(o.contact) : "No customer"}{o.channel ? ` · ${o.channel.name}` : ""}</p>
                   </div>
@@ -94,6 +99,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
                     <TableRow key={o.id} className="relative">
                       <TableCell className="font-medium">
                         <Link href={`/orders/${o.id}`} className="after:absolute after:inset-0 hover:underline">#{o.order_number}</Link>
+                        {o.external_ref && <span className="block text-xs font-normal text-muted-foreground">Store #{o.external_ref}</span>}
                       </TableCell>
                       <TableCell>{formatDate(o.order_date)}</TableCell>
                       <TableCell>{o.contact ? contactName(o.contact) : <span className="text-muted-foreground">—</span>}</TableCell>

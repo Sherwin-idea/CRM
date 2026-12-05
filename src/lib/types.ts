@@ -161,6 +161,8 @@ export type Order = {
   total_cents: number;
   tracking_number: string | null;
   notes: string | null;
+  external_ref: string | null; // the store's own order number (imported orders)
+  import_id: string | null;
   created_by: string | null;
   created_at: string;
 };

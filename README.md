@@ -2,7 +2,7 @@
 
 A private, two-person CRM for our online print-on-demand business: contacts, orders, profit tracking, tasks, Gmail and more. It runs on desktop and phone.
 
-> **Status:** Phase 5 done: Home dashboard, Reports with CSV export.
+> **Status:** Phase 6 done: import orders from a CSV file (any store). A live store connection comes once the platform is chosen.
 > **Live site:** https://crm-red-kappa-83.vercel.app
 > The name "CRM" is a placeholder. Change `NEXT_PUBLIC_APP_NAME` once we pick a name.
 
@@ -69,6 +69,36 @@ saved or its status changes. Nothing can end up half-updated.
 
 ---
 
+## Importing orders from your store (CSV)
+
+Until a store is chosen and connected live, orders come in as a CSV file: **Orders → Import**.
+
+1. In your store, export orders as CSV (Shopify: *Orders → Export*; Etsy: *Shop Manager → Settings → Options →
+   Download Data → Orders / Order Items*; WooCommerce: an order-export plugin). Or fill in the **Template** from the
+   import page (delete its example rows first).
+2. Pick the **sales channel** and the file. Nothing is saved yet.
+3. **Match the columns.** Common Shopify/Etsy/WooCommerce/Square headings are recognised automatically; fix any wrong
+   guess. Your choices are remembered per channel.
+4. **Check** the preview:
+   - **Will import**: new orders.
+   - **Already imported**: same store order number on the same channel, so it's skipped. Uploading a file twice is safe
+     (the database itself refuses duplicates).
+   - **Not paid yet** (pending/on-hold): skipped until they're paid.
+   - **Needs attention**: something unreadable (e.g. a price), so it's skipped, with the reason shown.
+   - **Products** are matched by SKU, then name (`Tee - M / Black` matches `Tee`). Anything new: pick an existing
+     product, add it as a new product (enter its cost so profit is right), or keep just the name.
+   - **Customers** are matched by email (or exact name when there's no email); new ones are added to Contacts unless
+     you untick that.
+   - **Fees**: taken from the file if it has a fee column, otherwise estimated from the channel's fee settings (marked *).
+5. **Import.** Everything goes in at once (all or nothing) through the same automation as hand-entered orders: stock,
+   money entries, customer history, dashboard and reports update immediately.
+
+**Undo:** the import page lists past imports. Undo deletes that import's orders (stock and money go back) and the
+contacts/products it created, if nothing else uses them. Each imported order shows its **store order number**, and you
+can search by it on the Orders page.
+
+---
+
 ## Money, budgets and projects
 
 - **Money → Entries** lists every income and expense. Orders and restocks add theirs automatically; add everything
@@ -131,7 +161,7 @@ To re-check all of the above in seconds after any change to the database code:
 npm run db:test
 ```
 
-It runs ~35 checks inside a transaction that is rolled back, so it never leaves data behind.
+It runs ~45 checks (including importing and undoing orders) inside a transaction that is rolled back, so it never leaves data behind.
 
 ---
 
@@ -225,7 +255,7 @@ expects a table that doesn't exist yet.
 
 ```
 .tools/                 Portable Node.js, local only, not on GitHub
-public/                 Images and files served as-is (icons, logos)
+public/                 Files served as-is (icons, the order-import template CSV)
 scripts/
   migrate.mjs           Applies database changes (npm run db:migrate)
   test-db-automation.mjs  Checks order/money/stock automation (npm run db:test), leaves no data
@@ -245,6 +275,7 @@ src/
       money/            Overview (charts), Entries (list, add, edit), Budget
       reports/          Report tabs with period/person filters and CSV buttons
       orders/           List, new, detail (status buttons, money, books entries), edit
+        import/         CSV order import (upload → match columns → check → import) and past imports with Undo
       contacts/         List, new, detail (customer history + interactions timeline), edit
       companies/        List, new, detail, edit
       products/         Catalog, new, detail (margin, stock, restock/adjust), edit
@@ -269,9 +300,10 @@ src/
     photos.ts           Product photo storage (bucket "product-photos")
     report-range.ts     Report periods (this month, year to date, custom?)
     report-table.ts     Report table shape, cell formatting, CSV export
+    order-import.ts     Reading CSV files, guessing columns, turning rows into orders (store-independent)
     types.ts            Shapes of database rows + dropdown labels (types, statuses, sources)
     data/               Reading data for pages (contacts, interactions, catalog, orders, tasks, deals, calendar, money, projects,
-                        reports = every report's numbers, dashboard = Home's numbers)
+                        reports = every report's numbers, dashboard = Home's numbers, imports)
     supabase/           Database connections (server: as you / admin; client: browser, photo uploads only)
 .env.example            Template for the private settings file
 .env.local              Your private settings (downloaded with vercel env pull; never committed)
@@ -287,6 +319,6 @@ src/
 - [x] **Phase 3:** Tasks, Deals pipeline, Calendar
 - [x] **Phase 4:** Budgeting, Projects, progress reports
 - [x] **Phase 5:** Dashboard and Reports with CSV export
-- [ ] **Phase 6:** Store integration (platform to be chosen)
+- [x] **Phase 6:** Store integration: CSV order import from any store (live connection once a platform is chosen)
 - [ ] **Phase 7:** Gmail and Google Calendar
 - [ ] **Phase 8:** Phone app polish (PWA), quick-add, final testing

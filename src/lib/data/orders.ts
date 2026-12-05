@@ -25,14 +25,15 @@ export async function listOrders(query: OrderQuery = {}): Promise<OrderListRow[]
   const q = query.q?.replace(/[,()%*\\"#]/g, " ").trim();
   if (q) {
     if (/^\d+$/.test(q)) {
-      req = req.eq("order_number", Number(q));
+      // Our order number, or a store's numeric order number (e.g. Etsy 3011234567).
+      req = q.length <= 9 ? req.or(`order_number.eq.${q},external_ref.eq.${q}`) : req.eq("external_ref", q);
     } else {
       const { data: people } = await supabase
         .from("contacts")
         .select("id")
         .or(`first_name.ilike.%${q}%,last_name.ilike.%${q}%,email.ilike.%${q}%`);
       const ids = (people ?? []).map((p) => p.id);
-      const ors = [`tracking_number.ilike.%${q}%`, `notes.ilike.%${q}%`];
+      const ors = [`tracking_number.ilike.%${q}%`, `notes.ilike.%${q}%`, `external_ref.ilike.%${q}%`];
       if (ids.length) ors.push(`contact_id.in.(${ids.join(",")})`);
       req = req.or(ors.join(","));
     }
