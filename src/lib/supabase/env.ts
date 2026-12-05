@@ -12,6 +12,8 @@ export function supabasePublicKey(): string | undefined {
   return (
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
+    process.env.SUPABASE_ANON_KEY ||
     undefined
   );
 }
@@ -19,4 +21,12 @@ export function supabasePublicKey(): string | undefined {
 /** SECRET full-access key. Server code only; never send to the browser. */
 export function supabaseSecretKey(): string | undefined {
   return process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || undefined;
+}
+
+/** Same as above but stops with a clear message when a setting is missing. */
+export function requireEnv(value: string | undefined, what: string): string {
+  if (!value) {
+    throw new Error(`Missing ${what}. See README → Environment variables.`);
+  }
+  return value;
 }
