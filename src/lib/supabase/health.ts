@@ -1,18 +1,19 @@
 // Phase 0 check: can the app reach our Supabase project with the keys in .env.local?
 // Runs on the server only. Returns a plain-English status for the home page.
+import { supabasePublicKey, supabaseUrl } from "./env";
 
 export type HealthResult =
   | { ok: true; message: string }
   | { ok: false; message: string };
 
 export async function checkSupabase(): Promise<HealthResult> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const url = supabaseUrl()?.replace(/\/$/, "");
+  const key = supabasePublicKey();
 
   if (!url || !key) {
     return {
       ok: false,
-      message: "Supabase keys are missing. Fill in .env.local (see README).",
+      message: "Database keys are missing. See README → Environment variables.",
     };
   }
 

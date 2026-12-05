@@ -46,18 +46,26 @@ or download the "Windows Binary (.zip)" from nodejs.org, unzip it, and rename th
 
 The app needs a few settings, like the database address and keys, that must **never** be put on GitHub.
 
-1. Copy `.env.example` to a new file named `.env.local` in the project folder.
-2. Fill in the values (where to find each one is written in the file).
-3. Put the same values in **Vercel → project → Settings → Environment Variables**.
+**You don't copy keys by hand.** The database was created from **Vercel → project → Storage → Supabase**,
+so Vercel adds the database keys to the live site automatically. To copy them to this computer
+(a private `.env.local` file), run from the project folder:
 
-`.env.local` is listed in `.gitignore`, so Git ignores it automatically.
+```powershell
+npx vercel login               # first time only: confirm in the browser
+npx vercel link                # first time only: pick the CRM project
+npx vercel env pull .env.local # re-run whenever keys change in Vercel
+```
+
+`.env.local` is listed in `.gitignore`, so Git ignores it automatically. `.env.example` documents which settings exist.
 
 | Variable | Secret? | What it is |
 |---|---|---|
 | `NEXT_PUBLIC_APP_NAME` | No | The name shown in the app and browser tab |
-| `NEXT_PUBLIC_SUPABASE_URL` | No | Your Supabase project's web address |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | No* | Key the browser uses to talk to Supabase. Safe to expose: the database's security rules decide what it can do. |
-| `SUPABASE_SECRET_KEY` | **Yes** | Full-access database key for server code only (used from Phase 1) |
+| `NEXT_PUBLIC_SUPABASE_URL` (or `SUPABASE_URL`) | No | Your Supabase project's web address |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or `NEXT_PUBLIC_SUPABASE_ANON_KEY`) | No* | Key the browser uses to talk to Supabase. Safe to expose: the database's security rules decide what it can do. |
+| `SUPABASE_SECRET_KEY` (or `SUPABASE_SERVICE_ROLE_KEY`) | **Yes** | Full-access database key for server code only (used from Phase 1) |
+
+The app accepts either name in each row, because Vercel's Supabase integration has used both.
 
 \* Anything starting with `NEXT_PUBLIC_` ends up in the browser. Never put a secret in a `NEXT_PUBLIC_` variable.
 
