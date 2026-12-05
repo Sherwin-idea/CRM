@@ -2,7 +2,7 @@
 
 A private, two-person CRM for our online print-on-demand business: contacts, orders, profit tracking, tasks, Gmail and more. It runs on desktop and phone.
 
-> **Status:** Phase 4 done: Money (income/expenses, budgets, charts, GST), Projects with progress reports.
+> **Status:** Phase 5 done: Home dashboard, Reports with CSV export.
 > **Live site:** https://crm-red-kappa-83.vercel.app
 > The name "CRM" is a placeholder. Change `NEXT_PUBLIC_APP_NAME` once we pick a name.
 
@@ -86,6 +86,26 @@ saved or its status changes. Nothing can end up half-updated.
 - **Projects** group tasks (progress = share of tasks done), track spending against a budget (expenses linked to
   the project), and keep a log of progress updates. **Progress report** opens a one-page printable summary;
   use the browser's print dialog to print or "Save as PDF".
+
+---
+
+## Dashboard and reports
+
+- **Home** is the dashboard: anything overdue for the team, today's and this month's sales, net profit this month
+  (after cost of goods, fees and expenses), orders not shipped yet, the repeat-customer rate, your tasks due soon,
+  events coming up, top products this month, open deal value by stage, project progress, low stock, follow-ups and
+  recent interactions. Click a tile to open the page or report behind it.
+- **Reports** has eight tabs: Sales & profit (by month, channel, product), Product margins (planned vs actual),
+  Customers (repeat rate, top customers), Pipeline (open value, win rate), Activity (interactions and tasks per person),
+  Income & budget (by month, by category, budget vs actual), Inventory value, and GST collected vs paid.
+- **Filters:** pick a period (this month, last month, this quarter, year to date, last 12 months, last year, all time
+  or custom dates) and, where it makes sense, one person. The filters live in the page address, so a bookmarked
+  report keeps them.
+- **CSV:** every table has a **CSV** button that downloads exactly the rows you see, ready for Excel or Google Sheets.
+  Money columns are plain dollars (e.g. `1234.50`), marked "(CAD)" in the header.
+- **Sales** count orders that weren't cancelled or refunded. Revenue excludes tax and includes shipping charged.
+  Per-product numbers share each order's discount and fees across its items by value; shipping stays at order level.
+- The dashboard and Reports use the same calculations, so their numbers always match.
 
 ---
 
@@ -216,13 +236,14 @@ src/
     layout.tsx          Outermost frame (fonts, page titles, pop-up messages)
     (auth)/             Pages you see signed OUT: /login, /setup, plus sign-in/out code (actions.ts)
     (app)/              Pages you see signed IN, inside the sidebar / bottom-tab frame (layout.tsx)
-      page.tsx          Home: my tasks due soon, coming up, follow-ups, recent activity
+      page.tsx          Home dashboard: overdue, sales, profit, tasks, pipeline, projects, low stock, activity
       tasks/            List + Board views, new, task page (= edit)
       deals/            Pipeline board, new, detail (stage buttons, interactions, tasks), edit
       calendar/         Month / week / day / list calendar with event add/edit dialog
       interactions/     Shared code for logging interactions on contacts and deals
       projects/         List, new, project page (tasks, money, updates log), edit
       money/            Overview (charts), Entries (list, add, edit), Budget
+      reports/          Report tabs with period/person filters and CSV buttons
       orders/           List, new, detail (status buttons, money, books entries), edit
       contacts/         List, new, detail (customer history + interactions timeline), edit
       companies/        List, new, detail, edit
@@ -232,11 +253,12 @@ src/
     (print)/            Printable pages without the app frame (project progress report)
     signout/            Clears a sign-in that no longer matches a person
     api/calendar/       Feeds the calendar (signed-in only)
+    api/reports/        CSV downloads for report tables (signed-in only)
       */actions.ts      "Server actions": the code that saves/deletes things, always checks you're signed in
   components/
     ui/                 shadcn/ui building blocks (button, card, input…)
     app-shell/          Sidebar, bottom tabs, account menu
-    contacts/ companies/ interactions/ products/ inventory/ orders/ tasks/ deals/ calendar/ money/ projects/   Per-feature pieces
+    contacts/ companies/ interactions/ products/ inventory/ orders/ tasks/ deals/ calendar/ money/ projects/ reports/   Per-feature pieces
     kanban.tsx          Reusable drag-and-drop board (tasks and deals)
   lib/
     auth.ts             "Who is signed in?" helpers
@@ -245,8 +267,11 @@ src/
     money.ts            Dollars ↔ cents, CAD formatting, fee estimates
     months.ts           "YYYY-MM" month helpers for budgets and charts
     photos.ts           Product photo storage (bucket "product-photos")
+    report-range.ts     Report periods (this month, year to date, custom?)
+    report-table.ts     Report table shape, cell formatting, CSV export
     types.ts            Shapes of database rows + dropdown labels (types, statuses, sources)
-    data/               Reading data for pages (contacts, interactions, catalog, orders, tasks, deals, calendar, money, projects)
+    data/               Reading data for pages (contacts, interactions, catalog, orders, tasks, deals, calendar, money, projects,
+                        reports = every report's numbers, dashboard = Home's numbers)
     supabase/           Database connections (server: as you / admin; client: browser, photo uploads only)
 .env.example            Template for the private settings file
 .env.local              Your private settings (downloaded with vercel env pull; never committed)
@@ -261,7 +286,7 @@ src/
 - [x] **Phase 2:** Products, Inventory, Orders with automatic income/COGS/fees, Customer history
 - [x] **Phase 3:** Tasks, Deals pipeline, Calendar
 - [x] **Phase 4:** Budgeting, Projects, progress reports
-- [ ] **Phase 5:** Dashboard and Reports with CSV export
+- [x] **Phase 5:** Dashboard and Reports with CSV export
 - [ ] **Phase 6:** Store integration (platform to be chosen)
 - [ ] **Phase 7:** Gmail and Google Calendar
 - [ ] **Phase 8:** Phone app polish (PWA), quick-add, final testing

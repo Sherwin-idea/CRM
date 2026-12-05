@@ -1,6 +1,7 @@
 import {
   Building2Icon,
   CalendarIcon,
+  ChartColumnIcon,
   FolderKanbanIcon,
   HandshakeIcon,
   HomeIcon,
@@ -16,7 +17,7 @@ import {
 
 export type NavItem = { href: string; label: string; icon: LucideIcon };
 
-// Main navigation (desktop sidebar). Phase 5 adds Reports.
+// Main navigation (desktop sidebar).
 export const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Home", icon: HomeIcon },
   { href: "/tasks", label: "Tasks", icon: ListTodoIcon },
@@ -29,6 +30,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/products", label: "Products", icon: PackageIcon },
   { href: "/inventory", label: "Inventory", icon: WarehouseIcon },
   { href: "/money", label: "Money", icon: WalletIcon },
+  { href: "/reports", label: "Reports", icon: ChartColumnIcon },
   { href: "/settings", label: "Settings", icon: SettingsIcon },
 ];
 
