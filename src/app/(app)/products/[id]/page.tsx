@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { ACTIVE_ORDER_STATUSES, FULFILLMENT_LABELS, STOCK_REASON_LABELS, type StockReason } from "@/lib/types";
 import { adjustStock, recordRestock } from "../../inventory/actions";
 import { deleteProduct } from "../actions";
+import { requireId } from "@/lib/ids";
 
 export async function generateMetadata({ params }: PageProps<"/products/[id]">) {
   const p = await getProduct((await params).id);
@@ -26,7 +27,7 @@ export async function generateMetadata({ params }: PageProps<"/products/[id]">) 
 }
 
 export default async function ProductPage({ params }: PageProps<"/products/[id]">) {
-  const { id } = await params;
+  const id = requireId((await params).id);
   const supabase = await createClient();
   const [product, channel, people, suppliers, { data: sold }] = await Promise.all([
     getProduct(id),

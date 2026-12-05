@@ -13,11 +13,12 @@ import { formatDate, formatDateTime } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { LEDGER_SOURCE_LABELS } from "@/lib/types";
 import { deleteEntry, updateEntry } from "../../actions";
+import { requireId } from "@/lib/ids";
 
 export const metadata = { title: "Money entry" };
 
 export default async function EntryPage({ params, searchParams }: PageProps<"/money/entries/[id]">) {
-  const { id } = await params;
+  const id = requireId((await params).id);
   const { return: ret } = await searchParams;
   const [entry, categories, settings, links, people] = await Promise.all([
     getEntry(id),

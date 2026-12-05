@@ -6,6 +6,7 @@ import { getProfiles } from "@/lib/auth";
 import { getTask, linkOptions } from "@/lib/data/tasks";
 import { formatDateTime } from "@/lib/dates";
 import { deleteTask, updateTask } from "../actions";
+import { requireId } from "@/lib/ids";
 
 export async function generateMetadata({ params }: PageProps<"/tasks/[id]">) {
   const t = await getTask((await params).id);
@@ -14,7 +15,7 @@ export async function generateMetadata({ params }: PageProps<"/tasks/[id]">) {
 
 // A task's page is its edit form.
 export default async function TaskPage({ params, searchParams }: PageProps<"/tasks/[id]">) {
-  const { id } = await params;
+  const id = requireId((await params).id);
   const { return: ret } = await searchParams;
   const [task, people, links] = await Promise.all([getTask(id), getProfiles(), linkOptions()]);
   if (!task) notFound();

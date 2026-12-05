@@ -4,11 +4,12 @@ import { ProjectForm } from "@/components/projects/project-form";
 import { getProfiles } from "@/lib/auth";
 import { getProject } from "@/lib/data/projects";
 import { updateProject } from "../../actions";
+import { requireId } from "@/lib/ids";
 
 export const metadata = { title: "Edit project" };
 
 export default async function EditProjectPage({ params }: PageProps<"/projects/[id]/edit">) {
-  const { id } = await params;
+  const id = requireId((await params).id);
   const [project, people] = await Promise.all([getProject(id), getProfiles()]);
   if (!project) notFound();
   return (

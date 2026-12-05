@@ -4,11 +4,12 @@ import { ProductForm } from "@/components/products/product-form";
 import { getDefaultChannel, getProduct, listCategories } from "@/lib/data/catalog";
 import { listSuppliers } from "@/lib/data/contacts";
 import { updateProduct } from "../../actions";
+import { requireId } from "@/lib/ids";
 
 export const metadata = { title: "Edit product" };
 
 export default async function EditProductPage({ params }: PageProps<"/products/[id]/edit">) {
-  const { id } = await params;
+  const id = requireId((await params).id);
   const [product, categories, suppliers, channel] = await Promise.all([
     getProduct(id),
     listCategories(),

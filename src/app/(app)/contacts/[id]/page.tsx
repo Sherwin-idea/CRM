@@ -23,6 +23,7 @@ import { formatDateTime, nowLocalInput } from "@/lib/dates";
 import { CONTACT_TYPE_LABELS, contactName } from "@/lib/types";
 import { deleteContact } from "../actions";
 import { logInteraction } from "../../interactions/actions";
+import { requireId } from "@/lib/ids";
 
 export async function generateMetadata({ params }: PageProps<"/contacts/[id]">) {
   const contact = await getContact((await params).id);
@@ -30,7 +31,7 @@ export async function generateMetadata({ params }: PageProps<"/contacts/[id]">) 
 }
 
 export default async function ContactPage({ params }: PageProps<"/contacts/[id]">) {
-  const { id } = await params;
+  const id = requireId((await params).id);
   const [contact, people, interactions, history, deals, tasks] = await Promise.all([
     getContact(id),
     getProfiles(),

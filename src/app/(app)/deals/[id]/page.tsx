@@ -19,6 +19,7 @@ import { formatMoney } from "@/lib/money";
 import { contactName } from "@/lib/types";
 import { logInteraction } from "../../interactions/actions";
 import { deleteDeal } from "../actions";
+import { requireId } from "@/lib/ids";
 
 export async function generateMetadata({ params }: PageProps<"/deals/[id]">) {
   const d = await getDeal((await params).id);
@@ -26,7 +27,7 @@ export async function generateMetadata({ params }: PageProps<"/deals/[id]">) {
 }
 
 export default async function DealPage({ params }: PageProps<"/deals/[id]">) {
-  const { id } = await params;
+  const id = requireId((await params).id);
   const [deal, people, interactions, tasks] = await Promise.all([
     getDeal(id),
     getProfiles(),

@@ -9,6 +9,7 @@ import { APP_NAME } from "@/lib/config";
 import { formatMoney } from "@/lib/money";
 import { PROJECT_STATUS_LABELS } from "@/lib/types";
 import { PrintButton } from "./print-button";
+import { requireId } from "@/lib/ids";
 
 export async function generateMetadata({ params }: PageProps<"/projects/[id]/report">) {
   const p = await getProject((await params).id);
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: PageProps<"/projects/[id]/rep
 
 // One-page progress report, laid out for printing (or "Save as PDF" from the print dialog).
 export default async function ProjectReportPage({ params }: PageProps<"/projects/[id]/report">) {
-  const { id } = await params;
+  const id = requireId((await params).id);
   const [project, people, tasks, updates] = await Promise.all([
     getProject(id),
     getProfiles(),

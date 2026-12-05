@@ -5,11 +5,12 @@ import { getCurrentProfile, getProfiles } from "@/lib/auth";
 import { getContact, listCompanyNames } from "@/lib/data/contacts";
 import { contactName } from "@/lib/types";
 import { updateContact } from "../../actions";
+import { requireId } from "@/lib/ids";
 
 export const metadata = { title: "Edit contact" };
 
 export default async function EditContactPage({ params }: PageProps<"/contacts/[id]/edit">) {
-  const { id } = await params;
+  const id = requireId((await params).id);
   const [me, people, companyNames, contact] = await Promise.all([
     getCurrentProfile(),
     getProfiles(),

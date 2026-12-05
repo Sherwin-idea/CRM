@@ -5,11 +5,12 @@ import { orderFormData } from "@/lib/data/order-form-data";
 import { getOrder } from "@/lib/data/orders";
 import { centsToInput } from "@/lib/money";
 import { updateOrder } from "../../actions";
+import { requireId } from "@/lib/ids";
 
 export const metadata = { title: "Edit order" };
 
 export default async function EditOrderPage({ params }: PageProps<"/orders/[id]/edit">) {
-  const { id } = await params;
+  const id = requireId((await params).id);
   const [order, data] = await Promise.all([getOrder(id), orderFormData()]);
   if (!order) notFound();
   const money = (c: number) => (c ? centsToInput(c) : "");

@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import { type Company, type Contact, contactName } from "@/lib/types";
 import { deleteCompany } from "../actions";
+import { requireId } from "@/lib/ids";
 
 export async function generateMetadata({ params }: PageProps<"/companies/[id]">) {
   const supabase = await createClient();
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: PageProps<"/companies/[id]">)
 }
 
 export default async function CompanyPage({ params }: PageProps<"/companies/[id]">) {
-  const { id } = await params;
+  const id = requireId((await params).id);
   const supabase = await createClient();
   const [{ data: company }, { data: contacts }] = await Promise.all([
     supabase.from("companies").select("*").eq("id", id).maybeSingle<Company>(),

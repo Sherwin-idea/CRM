@@ -17,6 +17,7 @@ import { formatDate } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { deleteProject } from "../actions";
+import { requireId } from "@/lib/ids";
 
 export async function generateMetadata({ params }: PageProps<"/projects/[id]">) {
   const p = await getProject((await params).id);
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: PageProps<"/projects/[id]">) 
 }
 
 export default async function ProjectPage({ params }: PageProps<"/projects/[id]">) {
-  const { id } = await params;
+  const id = requireId((await params).id);
   const [project, people, tasks, updates, entries] = await Promise.all([
     getProject(id),
     getProfiles(),

@@ -16,6 +16,7 @@ import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { ACTIVE_ORDER_STATUSES, contactName } from "@/lib/types";
 import { deleteOrder } from "../actions";
+import { requireId } from "@/lib/ids";
 
 export async function generateMetadata({ params }: PageProps<"/orders/[id]">) {
   const o = await getOrder((await params).id);
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: PageProps<"/orders/[id]">) {
 }
 
 export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
-  const { id } = await params;
+  const id = requireId((await params).id);
   const [order, ledger, people] = await Promise.all([getOrder(id), ledgerForOrder(id), getProfiles()]);
   if (!order) notFound();
 
