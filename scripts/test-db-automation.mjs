@@ -1,0 +1,118 @@
+// Tests the database automation (orders → money & stock, restocks, adjustments, customer stats).
+// Usage: npm run db:test
+// Everything runs in ONE transaction that is ROLLED BACK at the end, so no test data is ever kept.
+import pg from "pg";
+
+const client = new pg.Client({
+  connectionString: process.env.POSTGRES_URL_NON_POOLING.replace(/[?&]sslmode=[^&]*/g, ""),
+  ssl: { rejectUnauthorized: false },
+});
+await client.connect();
+const q = async (sql, params = []) => (await client.query(sql, params)).rows;
+const one = async (sql, params) => (await q(sql, params))[0];
+let failures = 0;
+const check = (label, actual, expected) => {
+  const ok = JSON.stringify(actual) === JSON.stringify(expected);
+  if (!ok) failures++;
+  console.log(`${ok ? "PASS" : "FAIL"}  ${label}: ${JSON.stringify(actual)}${ok ? "" : `  (expected ${JSON.stringify(expected)})`}`);
+};
+
+try {
+  await q("begin");
+  const contact = await one("insert into contacts (first_name, email, status) values ('Zz Test', 'zz@test.invalid', 'lead') returning id");
+  const pod = await one(`insert into products (name, fulfillment, price_cents, pod_base_cost_cents, pod_shipping_cost_cents)
+                         values ('Zz POD Tee', 'pod', 3000, 1200, 500) returning id`);
+  const mug = await one(`insert into products (name, fulfillment, price_cents) values ('Zz Mug', 'inhouse', 2000) returning id`);
+
+  // Restock 10 @ $5, then 10 @ $7 → average $6, stock 20, two inventory-purchase entries (not profit).
+  await q("select record_restock($1, 10, 500, current_date)", [mug.id]);
+  await q("select record_restock($1, 10, 700, current_date)", [mug.id]);
+  let m = await one("select stock_qty, unit_cost_cents from products where id = $1", [mug.id]);
+  check("restock stock & average cost", [m.stock_qty, m.unit_cost_cents], [20, 600]);
+  check("restock ledger total (inventory purchases)",
+    (await one("select sum(amount_cents)::int s from ledger_entries where source='restock'")).s, 12000);
+
+  // Order: 2 POD tees @ $30 + 3 mugs @ $20, $5 discount, $8 shipping, $4 tax, $3 fees, status paid.
+  const orderId = (await one("select save_order($1) id", [JSON.stringify({
+    contact_id: contact.id, order_date: "2026-12-05", status: "paid", discount_cents: 500,
+    shipping_charged_cents: 800, tax_cents: 400, fees_cents: 300,
+    items: [
+      { product_id: pod.id, quantity: 2, unit_price_cents: 3000 },
+      { product_id: mug.id, quantity: 3, unit_price_cents: 2000 },
+    ],
+  })])).id;
+  let o = await one("select subtotal_cents, total_cents from orders where id=$1", [orderId]);
+  check("order subtotal/total", [o.subtotal_cents, o.total_cents], [12000, 12700]);
+  const ledger = async () => (await q(`select c.system_key k, e.amount_cents a, e.gst_cents g from ledger_entries e
+      join ledger_categories c on c.id=e.category_id where e.order_id=$1 order by c.system_key`, [orderId]))
+      .map((r) => `${r.k}:${r.a}${r.g ? "+gst" + r.g : ""}`);
+  // sales = 12700 - 400 tax = 12300 (+gst 400); cogs = 2×1700 + 3×600 = 5200; fees 300
+  check("paid → ledger", await ledger(), ["cogs:5200", "fees:300", "sales:12300+gst400"]);
+  check("paid → stock untouched", (await one("select stock_qty from products where id=$1", [mug.id])).stock_qty, 20);
+  check("paid → lead becomes customer", (await one("select status from contacts where id=$1", [contact.id])).status, "customer");
+
+  await q("select set_order_status($1, 'shipped')", [orderId]);
+  check("shipped → stock 17", (await one("select stock_qty from products where id=$1", [mug.id])).stock_qty, 17);
+  await q("select set_order_status($1, 'delivered')", [orderId]);
+  check("delivered → still 17 (no double deduction)", (await one("select stock_qty from products where id=$1", [mug.id])).stock_qty, 17);
+
+  // Cost changes later must NOT change this order's COGS.
+  await q("update products set pod_base_cost_cents = 9999 where id=$1", [pod.id]);
+  const items = await q("select id, product_id from order_items where order_id=$1 order by sort_order", [orderId]);
+  // Edit: mugs 3 → 5 while delivered.
+  await q("select save_order($1)", [JSON.stringify({
+    id: orderId, contact_id: contact.id, order_date: "2026-12-05", status: "delivered", discount_cents: 500,
+    shipping_charged_cents: 800, tax_cents: 400, fees_cents: 300,
+    items: [
+      { id: items[0].id, product_id: pod.id, quantity: 2, unit_price_cents: 3000 },
+      { id: items[1].id, product_id: mug.id, quantity: 5, unit_price_cents: 2000 },
+    ],
+  })]);
+  check("edit qty 3→5 → stock 15", (await one("select stock_qty from products where id=$1", [mug.id])).stock_qty, 15);
+  check("edit keeps frozen POD cost (cogs 2×1700+5×600)", (await ledger())[0], "cogs:6400");
+
+  await q("select set_order_status($1, 'refunded')", [orderId]);
+  check("refunded → stock back to 20", (await one("select stock_qty from products where id=$1", [mug.id])).stock_qty, 20);
+  check("refunded → only fees remain", await ledger(), ["fees:300"]);
+
+  // Second order → repeat customer; then delete it → stock restored.
+  const o2 = (await one("select save_order($1) id", [JSON.stringify({
+    contact_id: contact.id, order_date: "2026-12-05", status: "shipped", discount_cents: 0,
+    shipping_charged_cents: 0, tax_cents: 0, fees_cents: 0,
+    items: [{ product_id: mug.id, quantity: 1, unit_price_cents: 2000 }],
+  })])).id;
+  await q("select set_order_status($1, 'paid')", [orderId]); // first order back to paid
+  check("2 active orders → repeat customer", (await one("select status from contacts where id=$1", [contact.id])).status, "repeat_customer");
+  const stats = await one("select order_count, lifetime_spend_cents, average_order_cents from customer_stats where contact_id=$1", [contact.id]);
+  check("customer stats", [stats.order_count, stats.lifetime_spend_cents, stats.average_order_cents], [2, 18300, 9150]);
+  check("order 2 shipped → stock 19", (await one("select stock_qty from products where id=$1", [mug.id])).stock_qty, 19);
+  await q("select delete_order($1)", [o2]);
+  check("delete order 2 → stock 20", (await one("select stock_qty from products where id=$1", [mug.id])).stock_qty, 20);
+  check("delete order 2 → its ledger gone", (await one("select count(*)::int c from ledger_entries where order_id=$1", [o2])).c, 0);
+
+  // Manual adjustments; POD protections.
+  await q("select adjust_stock($1, -2, 'damaged', 'test')", [mug.id]);
+  check("damaged −2 → 18", (await one("select stock_qty from products where id=$1", [mug.id])).stock_qty, 18);
+  for (const [label, sql] of [
+    ["adjust POD refused", ["select adjust_stock($1, 1, 'count_correction')", [pod.id]]],
+    ["restock POD refused", ["select record_restock($1, 1, 100, current_date)", [pod.id]]],
+    ["adjust with reason 'sale' refused", ["select adjust_stock($1, -1, 'sale')", [mug.id]]],
+  ]) {
+    await q("savepoint s");
+    try { await q(...sql); check(label, "allowed", "refused"); }
+    catch { await q("rollback to savepoint s"); check(label, "refused", "refused"); }
+  }
+  check("POD stock never changes", (await one("select stock_qty from products where id=$1", [pod.id])).stock_qty, 0);
+} catch (e) {
+  failures++;
+  console.log("CRASH ", e.message, e.where ?? "");
+} finally {
+  await q("rollback");
+  // Order numbers aren't rolled back (database counters never are). If there are no real orders yet,
+  // reset the counter so the first real order is still #1001; otherwise the test just leaves a harmless gap.
+  if ((await one("select count(*)::int n from orders")).n === 0) {
+    await q("alter table public.orders alter column order_number restart with 1001");
+  }
+  await client.end();
+  console.log(failures ? `\n${failures} FAILURE(S)` : "\nALL PASSED (test data rolled back)");
+}

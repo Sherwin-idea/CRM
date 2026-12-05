@@ -2,7 +2,7 @@
 
 A private, two-person CRM for our online print-on-demand business: contacts, orders, profit tracking, tasks, Gmail and more. It runs on desktop and phone.
 
-> **Status:** Phase 1 done: login, Contacts, Companies, Interactions.
+> **Status:** Phase 2 done: Products, Inventory, Orders with automatic profit tracking, Customer history.
 > **Live site:** https://crm-red-kappa-83.vercel.app
 > The name "CRM" is a placeholder. Change `NEXT_PUBLIC_APP_NAME` once we pick a name.
 
@@ -32,6 +32,45 @@ A private, two-person CRM for our online print-on-demand business: contacts, ord
   for good once used.
 - Security: signed-out visitors are sent to the login page, and the database refuses every request that isn't from a
   signed-in partner (Row Level Security). Both partners can see and edit all shared data.
+
+---
+
+## How orders, money and stock work
+
+All of this happens **automatically inside the database**, in one all-or-nothing step, whenever an order is
+saved or its status changes. Nothing can end up half-updated.
+
+| Order status | Money recorded | In-house stock |
+|---|---|---|
+| Paid / In production | Sales income, cost of goods (COGS), fees | not touched yet |
+| Shipped / Delivered | same | taken out of stock |
+| Cancelled | nothing | put back |
+| Refunded | only the fees (payment processors usually keep them) | put back |
+
+- **Sales income** = what the customer paid **minus tax**. Tax is stored separately (for GST reports later).
+- **Cost of goods** per item = POD base cost + POD shipping, or the in-house unit cost, **locked in when the item is
+  added to the order**. Changing a product's cost later never changes past profit.
+- **Fees** are estimated from the order's sales channel (% + fixed, set in **Settings → Sales channels & fees**)
+  and can be overwritten on each order with the real amount.
+- **Profit** on an order = income − cost of goods − fees.
+- **Customers:** a paid order turns a Lead into a Customer; a second order makes them a Repeat customer.
+  Customer history (lifetime spend, average order, last order) ignores cancelled and refunded orders.
+- **Restocks** add stock, update the product's **unit cost as a running average**
+  (10 bought at $5 then 10 at $7 → $6), and record the purchase as **"Inventory purchases"**. That's cash spent
+  but **not counted against profit**, because profit already counts each item's cost when it sells (otherwise
+  stock would be counted twice).
+- **Stock adjustments** (count correction, damaged, sample/giveaway, other) are logged with a reason.
+  Every stock change is kept in the product's stock history and can't be edited or deleted.
+- **Print-on-demand products never have stock.**
+- Products used on orders can't be deleted. Mark them inactive instead.
+
+To re-check all of the above in seconds after any change to the database code:
+
+```powershell
+npm run db:test
+```
+
+It runs ~20 checks inside a transaction that is rolled back, so it never leaves data behind.
 
 ---
 
@@ -128,6 +167,7 @@ expects a table that doesn't exist yet.
 public/                 Images and files served as-is (icons, logos)
 scripts/
   migrate.mjs           Applies database changes (npm run db:migrate)
+  test-db-automation.mjs  Checks order/money/stock automation (npm run db:test), leaves no data
 supabase/migrations/    Database structure, as numbered SQL files
 src/
   proxy.ts              Runs before every page: keeps you signed in, sends signed-out visitors to /login
@@ -136,21 +176,27 @@ src/
     (auth)/             Pages you see signed OUT: /login, /setup, plus sign-in/out code (actions.ts)
     (app)/              Pages you see signed IN, inside the sidebar / bottom-tab frame (layout.tsx)
       page.tsx          Home: follow-ups due, recent interactions
-      contacts/         List, new, detail (with interactions timeline), edit
+      orders/           List, new, detail (status buttons, money, books entries), edit
+      contacts/         List, new, detail (customer history + interactions timeline), edit
       companies/        List, new, detail, edit
-      settings/         Name, colour, passcodes
+      products/         Catalog, new, detail (margin, stock, restock/adjust), edit
+      inventory/        In-house stock levels, low-stock alerts, stock value
+      settings/         Name, colour, passcodes, sales channels & fees
+    signout/            Clears a sign-in that no longer matches a person
       */actions.ts      "Server actions": the code that saves/deletes things, always checks you're signed in
   components/
     ui/                 shadcn/ui building blocks (button, card, input…)
     app-shell/          Sidebar, bottom tabs, account menu
-    contacts/ companies/ interactions/   Forms and lists for each feature
+    contacts/ companies/ interactions/ products/ inventory/ orders/   Forms and lists for each feature
   lib/
     auth.ts             "Who is signed in?" helpers
     passcode.ts         Passcode rules and the 5-tries lockout
     dates.ts            Time zone, "today", overdue/this-week highlighting
+    money.ts            Dollars ↔ cents, CAD formatting, fee estimates
+    photos.ts           Product photo storage (bucket "product-photos")
     types.ts            Shapes of database rows + dropdown labels (types, statuses, sources)
-    data/               Reading data for pages (contacts, interactions)
-    supabase/           Database connections (normal = as you; admin = full access, server only)
+    data/               Reading data for pages (contacts, interactions, catalog, orders)
+    supabase/           Database connections (server: as you / admin; client: browser, photo uploads only)
 .env.example            Template for the private settings file
 .env.local              Your private settings (downloaded with vercel env pull; never committed)
 ```
@@ -161,7 +207,7 @@ src/
 
 - [x] **Phase 0:** Project setup, Supabase, deploy to Vercel, open on a phone
 - [x] **Phase 1:** Database, 6-digit passcode login, Contacts, Companies, Interactions
-- [ ] **Phase 2:** Products, Inventory, Orders with automatic income/COGS/fees, Customer history
+- [x] **Phase 2:** Products, Inventory, Orders with automatic income/COGS/fees, Customer history
 - [ ] **Phase 3:** Tasks, Deals pipeline, Calendar
 - [ ] **Phase 4:** Budgeting, Projects, progress reports
 - [ ] **Phase 5:** Dashboard and Reports with CSV export

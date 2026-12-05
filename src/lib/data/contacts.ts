@@ -64,6 +64,33 @@ export async function listTags(): Promise<string[]> {
   return [...all].sort();
 }
 
+/** Contacts marked as suppliers, for supplier pickers. */
+export async function listSuppliers(): Promise<{ id: string; name: string }[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("contacts")
+    .select("id, first_name, last_name, company:companies(name)")
+    .eq("type", "supplier")
+    .order("first_name");
+  return ((data ?? []) as unknown as (Pick<Contact, "id" | "first_name" | "last_name"> & { company: { name: string } | null })[]).map(
+    (c) => ({
+      id: c.id,
+      name: [c.first_name, c.last_name].filter(Boolean).join(" ") + (c.company ? ` (${c.company.name})` : ""),
+    }),
+  );
+}
+
+/** Every contact, for "customer" pickers on orders. */
+export async function listContactOptions(): Promise<{ id: string; name: string; email: string | null }[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("contacts").select("id, first_name, last_name, email").order("first_name").limit(2000);
+  return (data ?? []).map((c) => ({
+    id: c.id,
+    name: [c.first_name, c.last_name].filter(Boolean).join(" "),
+    email: c.email,
+  }));
+}
+
 export async function listCompanyNames(): Promise<string[]> {
   const supabase = await createClient();
   const { data } = await supabase.from("companies").select("name").order("name");

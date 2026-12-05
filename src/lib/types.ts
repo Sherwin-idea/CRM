@@ -94,6 +94,101 @@ export type Interaction = {
   created_at: string;
 };
 
+// ─── Phase 2: products, orders, inventory ─────────────────────
+
+export type SalesChannel = {
+  id: string;
+  name: string;
+  fee_percent: number;
+  fee_fixed_cents: number;
+  is_default: boolean;
+  active: boolean;
+  sort_order: number;
+};
+
+export const FULFILLMENT_LABELS = { pod: "Print-on-demand", inhouse: "In-house" } as const;
+export type Fulfillment = keyof typeof FULFILLMENT_LABELS;
+
+export type Product = {
+  id: string;
+  name: string;
+  sku: string | null;
+  category: string | null;
+  photo_path: string | null;
+  price_cents: number;
+  fulfillment: Fulfillment;
+  active: boolean;
+  pod_base_cost_cents: number | null;
+  pod_shipping_cost_cents: number | null;
+  pod_provider: string | null;
+  unit_cost_cents: number | null;
+  stock_qty: number;
+  reorder_level: number | null;
+  supplier_id: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export const POD_PROVIDERS = ["Printful", "Printify", "Gelato", "Gooten", "Apliiq", "Prodigi", "Other"];
+
+export const ORDER_STATUSES = ["paid", "in_production", "shipped", "delivered", "cancelled", "refunded"] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
+  paid: "Paid",
+  in_production: "In production",
+  shipped: "Shipped",
+  delivered: "Delivered",
+  cancelled: "Cancelled",
+  refunded: "Refunded",
+};
+/** Orders in these statuses count as sales (income, COGS, customer history). */
+export const ACTIVE_ORDER_STATUSES: OrderStatus[] = ["paid", "in_production", "shipped", "delivered"];
+
+export type Order = {
+  id: string;
+  order_number: number;
+  contact_id: string | null;
+  channel_id: string | null;
+  order_date: string;
+  status: OrderStatus;
+  subtotal_cents: number;
+  discount_cents: number;
+  shipping_charged_cents: number;
+  tax_cents: number;
+  fees_cents: number;
+  total_cents: number;
+  tracking_number: string | null;
+  notes: string | null;
+  created_by: string | null;
+  created_at: string;
+};
+
+export type OrderItem = {
+  id: string;
+  order_id: string;
+  product_id: string | null;
+  description: string;
+  quantity: number;
+  unit_price_cents: number;
+  fulfillment: Fulfillment;
+  unit_cost_cents: number;
+  sort_order: number;
+};
+
+export const STOCK_REASON_LABELS = {
+  sale: "Sold",
+  sale_reversal: "Returned to stock (order cancelled/refunded)",
+  restock: "Restock",
+  damaged: "Damaged",
+  count_correction: "Count correction",
+  sample: "Sample / giveaway",
+  other: "Other",
+} as const;
+export type StockReason = keyof typeof STOCK_REASON_LABELS;
+/** Reasons a person can pick when adjusting stock by hand. */
+export const MANUAL_STOCK_REASONS: StockReason[] = ["count_correction", "damaged", "sample", "other"];
+
 export function contactName(c: Pick<Contact, "first_name" | "last_name">): string {
   return [c.first_name, c.last_name].filter(Boolean).join(" ");
 }

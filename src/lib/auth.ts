@@ -19,7 +19,8 @@ export const getCurrentProfile = cache(async (): Promise<Profile> => {
     .select("id, display_name, color, sort_order")
     .eq("id", userId)
     .single();
-  if (!profile) redirect("/login");
+  // Signed in, but not one of the CRM's people: clear that session instead of looping via /login.
+  if (!profile) redirect("/signout");
   return profile;
 });
 

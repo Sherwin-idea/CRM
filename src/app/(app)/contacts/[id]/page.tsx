@@ -12,6 +12,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getProfiles } from "@/lib/auth";
 import { getContact } from "@/lib/data/contacts";
 import { listInteractions } from "@/lib/data/interactions";
+import { customerHistory } from "@/lib/data/orders";
+import { CustomerHistory } from "@/components/contacts/customer-history";
 import { formatDateTime, nowLocalInput } from "@/lib/dates";
 import { CONTACT_TYPE_LABELS, contactName } from "@/lib/types";
 import { deleteContact } from "../actions";
@@ -24,7 +26,12 @@ export async function generateMetadata({ params }: PageProps<"/contacts/[id]">) 
 
 export default async function ContactPage({ params }: PageProps<"/contacts/[id]">) {
   const { id } = await params;
-  const [contact, people, interactions] = await Promise.all([getContact(id), getProfiles(), listInteractions(id)]);
+  const [contact, people, interactions, history] = await Promise.all([
+    getContact(id),
+    getProfiles(),
+    listInteractions(id),
+    customerHistory(id),
+  ]);
   if (!contact) notFound();
 
   const byId = new Map(people.map((p) => [p.id, p]));
@@ -96,14 +103,7 @@ export default async function ContactPage({ params }: PageProps<"/contacts/[id]"
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Customer history</CardTitle>
-            </CardHeader>
-            <CardContent className="text-sm text-muted-foreground">
-              Orders, lifetime spend and repeat-customer status appear here once Orders are built (Phase 2).
-            </CardContent>
-          </Card>
+          <CustomerHistory contactId={id} history={history} />
         </div>
 
         <Card>
