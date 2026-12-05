@@ -13,8 +13,8 @@ A private, two-person CRM for our online print-on-demand business: contacts, ord
 |---|---|---|
 | **Next.js** (v16) + TypeScript | The app itself: pages and server code in one project | Free |
 | **Tailwind CSS + shadcn/ui** | Styling and ready-made buttons, cards and forms | Free |
-| **Supabase** | Our shared database (Postgres) and logins | Free tier |
-| **Vercel** | Hosts the website at a public URL and rebuilds it on every GitHub push | Free (Hobby) |
+| **Supabase** | Our shared database (Postgres) and logins. Database `crm-db`, region Canada (Central), created and managed through Vercel → Storage | Free tier |
+| **Vercel** | Hosts the website at a public URL and rebuilds it on every GitHub push. Project `crm` | Free (Hobby) |
 | **GitHub** | Stores the code and its history | Free |
 
 ---
