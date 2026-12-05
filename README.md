@@ -2,7 +2,7 @@
 
 A private, two-person CRM for our online print-on-demand business: contacts, orders, profit tracking, tasks, Gmail and more. It runs on desktop and phone.
 
-> **Status:** Phase 2 done: Products, Inventory, Orders with automatic profit tracking, Customer history.
+> **Status:** Phase 3 done: Tasks, Deals pipeline, Calendar.
 > **Live site:** https://crm-red-kappa-83.vercel.app
 > The name "CRM" is a placeholder. Change `NEXT_PUBLIC_APP_NAME` once we pick a name.
 
@@ -13,6 +13,8 @@ A private, two-person CRM for our online print-on-demand business: contacts, ord
 | Tool | What it does for us | Cost |
 |---|---|---|
 | **Next.js** (v16) + TypeScript | The app itself: pages and server code in one project | Free |
+| **FullCalendar** (v6) | The calendar views | Free |
+| **dnd-kit** | Drag and drop on the task and deal boards (mouse and touch) | Free |
 | **Tailwind CSS + shadcn/ui** | Styling and ready-made buttons, cards and forms | Free |
 | **Supabase** | Our shared database (Postgres) and logins. Database `crm-db`, region Canada (Central), created and managed through Vercel → Storage | Free tier |
 | **Vercel** | Hosts the website at a public URL and rebuilds it on every GitHub push. Project `crm` | Free (Hobby) |
@@ -64,13 +66,31 @@ saved or its status changes. Nothing can end up half-updated.
 - **Print-on-demand products never have stock.**
 - Products used on orders can't be deleted. Mark them inactive instead.
 
+---
+
+## Tasks, deals and the calendar
+
+- **Tasks** have an assignee, priority, status (To do / In progress / Done), due date, and can be linked to a contact,
+  deal and/or product (projects in Phase 4). The Tasks page opens on **your** tasks, grouped Overdue / Today /
+  This week / Later. Switch to **Board** to drag tasks between columns. Tick the circle to complete a task.
+- **Deals** are for wholesale, bulk orders, collaborations and retail partners (normal purchases are Orders).
+  Drag deals across the pipeline (New → Contacted → Proposal → Negotiation → Won / Lost), or use the stage
+  buttons on a deal's page. Won/lost deals get a close date automatically. Interactions can be logged on a deal;
+  they also appear on the deal's contact's timeline.
+- **Drag & drop on phones:** press and hold a card for a moment, then drag.
+- **Calendar** shows your events plus, automatically, open task deadlines, follow-ups and open deals' expected close
+  dates. Click a day to add an event or a task. Click an event to edit or delete it.
+- **Highlighting everywhere:** red = overdue, amber = due today, blue = due this week.
+- **Time zone:** "today" and event times use `NEXT_PUBLIC_APP_TIME_ZONE` (default `America/Edmonton`).
+  Note: current time-zone data has Edmonton on UTC−6 all year.
+
 To re-check all of the above in seconds after any change to the database code:
 
 ```powershell
 npm run db:test
 ```
 
-It runs ~20 checks inside a transaction that is rolled back, so it never leaves data behind.
+It runs ~30 checks inside a transaction that is rolled back, so it never leaves data behind.
 
 ---
 
@@ -175,7 +195,11 @@ src/
     layout.tsx          Outermost frame (fonts, page titles, pop-up messages)
     (auth)/             Pages you see signed OUT: /login, /setup, plus sign-in/out code (actions.ts)
     (app)/              Pages you see signed IN, inside the sidebar / bottom-tab frame (layout.tsx)
-      page.tsx          Home: follow-ups due, recent interactions
+      page.tsx          Home: my tasks due soon, coming up, follow-ups, recent activity
+      tasks/            List + Board views, new, task page (= edit)
+      deals/            Pipeline board, new, detail (stage buttons, interactions, tasks), edit
+      calendar/         Month / week / day / list calendar with event add/edit dialog
+      interactions/     Shared code for logging interactions on contacts and deals
       orders/           List, new, detail (status buttons, money, books entries), edit
       contacts/         List, new, detail (customer history + interactions timeline), edit
       companies/        List, new, detail, edit
@@ -183,11 +207,13 @@ src/
       inventory/        In-house stock levels, low-stock alerts, stock value
       settings/         Name, colour, passcodes, sales channels & fees
     signout/            Clears a sign-in that no longer matches a person
+    api/calendar/       Feeds the calendar (signed-in only)
       */actions.ts      "Server actions": the code that saves/deletes things, always checks you're signed in
   components/
     ui/                 shadcn/ui building blocks (button, card, input…)
     app-shell/          Sidebar, bottom tabs, account menu
-    contacts/ companies/ interactions/ products/ inventory/ orders/   Forms and lists for each feature
+    contacts/ companies/ interactions/ products/ inventory/ orders/ tasks/ deals/ calendar/   Per-feature pieces
+    kanban.tsx          Reusable drag-and-drop board (tasks and deals)
   lib/
     auth.ts             "Who is signed in?" helpers
     passcode.ts         Passcode rules and the 5-tries lockout
@@ -195,7 +221,7 @@ src/
     money.ts            Dollars ↔ cents, CAD formatting, fee estimates
     photos.ts           Product photo storage (bucket "product-photos")
     types.ts            Shapes of database rows + dropdown labels (types, statuses, sources)
-    data/               Reading data for pages (contacts, interactions, catalog, orders)
+    data/               Reading data for pages (contacts, interactions, catalog, orders, tasks, deals, calendar)
     supabase/           Database connections (server: as you / admin; client: browser, photo uploads only)
 .env.example            Template for the private settings file
 .env.local              Your private settings (downloaded with vercel env pull; never committed)
@@ -208,7 +234,7 @@ src/
 - [x] **Phase 0:** Project setup, Supabase, deploy to Vercel, open on a phone
 - [x] **Phase 1:** Database, 6-digit passcode login, Contacts, Companies, Interactions
 - [x] **Phase 2:** Products, Inventory, Orders with automatic income/COGS/fees, Customer history
-- [ ] **Phase 3:** Tasks, Deals pipeline, Calendar
+- [x] **Phase 3:** Tasks, Deals pipeline, Calendar
 - [ ] **Phase 4:** Budgeting, Projects, progress reports
 - [ ] **Phase 5:** Dashboard and Reports with CSV export
 - [ ] **Phase 6:** Store integration (platform to be chosen)

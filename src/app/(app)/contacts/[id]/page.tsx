@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PencilIcon } from "lucide-react";
+import { PencilIcon, PlusIcon } from "lucide-react";
+import { StageBadge } from "@/components/deals/deal-bits";
+import { TaskRow } from "@/components/tasks/task-bits";
+import { listDeals } from "@/lib/data/deals";
+import { listTasks } from "@/lib/data/tasks";
+import { formatMoney } from "@/lib/money";
 import { ButtonLink } from "@/components/button-link";
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
 import { StatusBadge, TagList } from "@/components/contacts/badges";
@@ -17,7 +22,7 @@ import { CustomerHistory } from "@/components/contacts/customer-history";
 import { formatDateTime, nowLocalInput } from "@/lib/dates";
 import { CONTACT_TYPE_LABELS, contactName } from "@/lib/types";
 import { deleteContact } from "../actions";
-import { logInteraction } from "./interaction-actions";
+import { logInteraction } from "../../interactions/actions";
 
 export async function generateMetadata({ params }: PageProps<"/contacts/[id]">) {
   const contact = await getContact((await params).id);
@@ -26,11 +31,13 @@ export async function generateMetadata({ params }: PageProps<"/contacts/[id]">) 
 
 export default async function ContactPage({ params }: PageProps<"/contacts/[id]">) {
   const { id } = await params;
-  const [contact, people, interactions, history] = await Promise.all([
+  const [contact, people, interactions, history, deals, tasks] = await Promise.all([
     getContact(id),
     getProfiles(),
-    listInteractions(id),
+    listInteractions({ contactId: id }),
     customerHistory(id),
+    listDeals({ contactId: id }),
+    listTasks({ contactId: id, includeDone: true }),
   ]);
   if (!contact) notFound();
 
@@ -104,6 +111,46 @@ export default async function ContactPage({ params }: PageProps<"/contacts/[id]"
           </Card>
 
           <CustomerHistory contactId={id} history={history} />
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle>Deals</CardTitle>
+              <ButtonLink href={`/deals/new?contact=${id}`} variant="outline" size="sm"><PlusIcon /> Add deal</ButtonLink>
+            </CardHeader>
+            <CardContent>
+              {deals.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No deals with this contact.</p>
+              ) : (
+                <ul className="flex flex-col divide-y text-sm">
+                  {deals.map((d) => (
+                    <li key={d.id} className="flex items-center justify-between gap-2 py-2">
+                      <Link href={`/deals/${d.id}`} className="min-w-0 truncate font-medium hover:underline">{d.name}</Link>
+                      <span className="flex shrink-0 items-center gap-2">
+                        <StageBadge stage={d.stage} />
+                        <span className="w-20 text-right">{formatMoney(d.value_cents)}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle>Tasks</CardTitle>
+              <ButtonLink href={`/tasks/new?contact=${id}&return=/contacts/${id}`} variant="outline" size="sm"><PlusIcon /> Add task</ButtonLink>
+            </CardHeader>
+            <CardContent>
+              {tasks.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No tasks for this contact.</p>
+              ) : (
+                <ul className="flex flex-col divide-y">
+                  {tasks.map((t) => <TaskRow key={t.id} task={t} assignee={t.assignee_id ? byId.get(t.assignee_id) : undefined} />)}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
         </div>
 
         <Card>
@@ -111,8 +158,8 @@ export default async function ContactPage({ params }: PageProps<"/contacts/[id]"
             <CardTitle>Interactions</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-8">
-            <InteractionForm action={logInteraction.bind(null, id)} nowLocal={nowLocalInput()} />
-            <Timeline items={interactions} people={people} />
+            <InteractionForm action={logInteraction.bind(null, { contactId: id })} nowLocal={nowLocalInput()} />
+            <Timeline items={interactions} people={people} on="contact" />
           </CardContent>
         </Card>
       </div>

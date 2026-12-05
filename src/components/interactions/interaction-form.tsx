@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import type { LogInteractionState } from "@/app/(app)/contacts/[id]/interaction-actions";
+import type { LogInteractionState } from "@/app/(app)/interactions/actions";
 import { keepFormValues } from "@/lib/keep-form-values";
 import { INTERACTION_TYPES, INTERACTION_TYPE_LABELS } from "@/lib/types";
 

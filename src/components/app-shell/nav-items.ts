@@ -1,6 +1,9 @@
 import {
   Building2Icon,
+  CalendarIcon,
+  HandshakeIcon,
   HomeIcon,
+  ListTodoIcon,
   PackageIcon,
   SettingsIcon,
   ShoppingBagIcon,
@@ -11,25 +14,29 @@ import {
 
 export type NavItem = { href: string; label: string; icon: LucideIcon };
 
-// Main navigation (desktop sidebar). Later phases add Tasks, Deals, Calendar, Projects, Money, Reports.
+// Main navigation (desktop sidebar). Later phases add Projects, Money and Reports.
 export const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Home", icon: HomeIcon },
-  { href: "/orders", label: "Orders", icon: ShoppingBagIcon },
+  { href: "/tasks", label: "Tasks", icon: ListTodoIcon },
+  { href: "/calendar", label: "Calendar", icon: CalendarIcon },
   { href: "/contacts", label: "Contacts", icon: UsersIcon },
   { href: "/companies", label: "Companies", icon: Building2Icon },
+  { href: "/deals", label: "Deals", icon: HandshakeIcon },
+  { href: "/orders", label: "Orders", icon: ShoppingBagIcon },
   { href: "/products", label: "Products", icon: PackageIcon },
   { href: "/inventory", label: "Inventory", icon: WarehouseIcon },
   { href: "/settings", label: "Settings", icon: SettingsIcon },
 ];
 
 /** Phones: tabs always visible in the bottom bar (around the ＋ button). Everything else is under "More". */
-export const BOTTOM_TABS = ["/", "/orders", "/contacts"];
+export const BOTTOM_TABS = ["/", "/tasks", "/contacts"];
 
 /** Phones: the ＋ button's quick-add menu. */
 export const QUICK_ADD = [
-  { href: "/orders/new", label: "New order" },
+  { href: "/tasks/new", label: "New task" },
   { href: "/contacts/new", label: "New contact" },
-  { href: "/products/new", label: "New product" },
+  { href: "/orders/new", label: "New order" },
+  { href: "/deals/new", label: "New deal" },
   { href: "/inventory", label: "Stock adjustment" },
 ];
 

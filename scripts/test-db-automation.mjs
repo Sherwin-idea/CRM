@@ -103,6 +103,27 @@ try {
     catch { await q("rollback to savepoint s"); check(label, "refused", "refused"); }
   }
   check("POD stock never changes", (await one("select stock_qty from products where id=$1", [pod.id])).stock_qty, 0);
+
+  // ── Phase 3: tasks, deals, interactions ──
+  const task = await one("insert into tasks (title) values ('Zz task') returning id, completed_at");
+  check("new task not completed", task.completed_at, null);
+  await q("update tasks set status='done' where id=$1", [task.id]);
+  check("done → completed_at set", (await one("select completed_at is not null c from tasks where id=$1", [task.id])).c, true);
+  await q("update tasks set status='todo' where id=$1", [task.id]);
+  check("reopened → completed_at cleared", (await one("select completed_at from tasks where id=$1", [task.id])).completed_at, null);
+
+  const deal = await one("insert into deals (name, stage) values ('Zz deal', 'proposal') returning id, closed_at");
+  check("open deal has no close time", deal.closed_at, null);
+  await q("update deals set stage='won' where id=$1", [deal.id]);
+  check("won → closed_at set", (await one("select closed_at is not null c from deals where id=$1", [deal.id])).c, true);
+  await q("update deals set stage='negotiation' where id=$1", [deal.id]);
+  check("reopened deal → closed_at cleared", (await one("select closed_at from deals where id=$1", [deal.id])).closed_at, null);
+
+  await q("insert into interactions (deal_id, type, summary) values ($1, 'note', 'zz deal note')", [deal.id]);
+  check("interaction on a deal only", (await one("select count(*)::int n from interactions where deal_id=$1", [deal.id])).n, 1);
+  await q("savepoint s2");
+  try { await q("insert into interactions (type, summary) values ('note', 'orphan')"); check("interaction with no contact or deal refused", "allowed", "refused"); }
+  catch { await q("rollback to savepoint s2"); check("interaction with no contact or deal refused", "refused", "refused"); }
 } catch (e) {
   failures++;
   console.log("CRASH ", e.message, e.where ?? "");

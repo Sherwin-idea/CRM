@@ -19,6 +19,11 @@ export function addDaysISO(iso: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** Timestamp (ms) of exactly N days ago — e.g. "hide things closed more than 14 days ago". */
+export function daysAgoMs(days: number): number {
+  return Date.now() - days * 86_400_000;
+}
+
 export type DueStatus = "overdue" | "today" | "week" | "later";
 
 /** Classifies a due date (YYYY-MM-DD) for highlighting across the app. */
@@ -74,12 +79,31 @@ export function nowLocalInput(): string {
   return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
 }
 
-/** Converts a datetime-local value (business time zone) to a UTC ISO timestamp. */
+/** How far the business time zone is ahead of UTC at a given moment, in ms (e.g. −6 h → −21600000). */
+function zoneOffsetMs(instant: Date): number {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(instant);
+  const n = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+  const wallClockAsUTC = Date.UTC(n("year"), n("month") - 1, n("day"), n("hour"), n("minute"), n("second"));
+  return wallClockAsUTC - Math.floor(instant.getTime() / 1000) * 1000;
+}
+
+/**
+ * Converts a datetime-local value ("2026-12-12T14:00", in the business time zone) to a UTC ISO timestamp.
+ * The offset is measured twice — the second time at the actual result — so times on the days the clocks
+ * change (daylight saving) come out right.
+ */
 export function localInputToISO(value: string): string {
-  // Find the zone's UTC offset at that moment, then shift.
-  const asUTC = new Date(`${value}:00Z`);
-  const zoned = new Date(asUTC.toLocaleString("en-US", { timeZone: TIME_ZONE }));
-  const utc = new Date(asUTC.toLocaleString("en-US", { timeZone: "UTC" }));
-  const offsetMs = zoned.getTime() - utc.getTime();
-  return new Date(asUTC.getTime() - offsetMs).toISOString();
+  const wallClock = new Date(`${value}:00Z`).getTime();
+  let utc = wallClock - zoneOffsetMs(new Date(wallClock));
+  utc = wallClock - zoneOffsetMs(new Date(utc));
+  return new Date(utc).toISOString();
 }

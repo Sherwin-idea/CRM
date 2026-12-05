@@ -84,7 +84,8 @@ export const INTERACTION_TYPE_LABELS: Record<InteractionType, string> = {
 
 export type Interaction = {
   id: string;
-  contact_id: string;
+  contact_id: string | null;
+  deal_id: string | null;
   type: InteractionType;
   occurred_at: string;
   summary: string;
@@ -188,6 +189,99 @@ export const STOCK_REASON_LABELS = {
 export type StockReason = keyof typeof STOCK_REASON_LABELS;
 /** Reasons a person can pick when adjusting stock by hand. */
 export const MANUAL_STOCK_REASONS: StockReason[] = ["count_correction", "damaged", "sample", "other"];
+
+// ─── Phase 3: tasks, deals, calendar ──────────────────────────
+
+export const TASK_STATUSES = ["todo", "in_progress", "done"] as const;
+export type TaskStatus = (typeof TASK_STATUSES)[number];
+export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
+  todo: "To do",
+  in_progress: "In progress",
+  done: "Done",
+};
+
+export const TASK_PRIORITIES = ["high", "medium", "low"] as const;
+export type TaskPriority = (typeof TASK_PRIORITIES)[number];
+export const TASK_PRIORITY_LABELS: Record<TaskPriority, string> = { high: "High", medium: "Medium", low: "Low" };
+
+export type Task = {
+  id: string;
+  title: string;
+  description: string | null;
+  assignee_id: string | null;
+  contact_id: string | null;
+  deal_id: string | null;
+  product_id: string | null;
+  priority: TaskPriority;
+  status: TaskStatus;
+  due_date: string | null;
+  position: number;
+  completed_at: string | null;
+  created_by: string | null;
+  created_at: string;
+};
+
+/** A task plus the names of whatever it's linked to (for lists and cards). */
+export type TaskWithLinks = Task & {
+  contact: { id: string; first_name: string; last_name: string | null } | null;
+  deal: { id: string; name: string } | null;
+  product: { id: string; name: string } | null;
+};
+
+export const DEAL_STAGES = ["new", "contacted", "proposal", "negotiation", "won", "lost"] as const;
+export type DealStage = (typeof DEAL_STAGES)[number];
+export const DEAL_STAGE_LABELS: Record<DealStage, string> = {
+  new: "New",
+  contacted: "Contacted",
+  proposal: "Proposal",
+  negotiation: "Negotiation",
+  won: "Won",
+  lost: "Lost",
+};
+export const OPEN_DEAL_STAGES: DealStage[] = ["new", "contacted", "proposal", "negotiation"];
+
+export type Deal = {
+  id: string;
+  name: string;
+  contact_id: string | null;
+  value_cents: number;
+  stage: DealStage;
+  owner_id: string | null;
+  expected_close: string | null;
+  position: number;
+  closed_at: string | null;
+  notes: string | null;
+  created_by: string | null;
+  created_at: string;
+};
+
+export type DealWithContact = Deal & {
+  contact: { id: string; first_name: string; last_name: string | null; company: { name: string } | null } | null;
+};
+
+export const EVENT_KINDS = ["event", "launch", "meeting", "market", "other"] as const;
+export type EventKind = (typeof EVENT_KINDS)[number];
+export const EVENT_KIND_LABELS: Record<EventKind, string> = {
+  event: "Event",
+  launch: "Product launch",
+  meeting: "Meeting",
+  market: "Market / pop-up",
+  other: "Other",
+};
+
+export type CalendarEvent = {
+  id: string;
+  title: string;
+  description: string | null;
+  kind: EventKind;
+  all_day: boolean;
+  starts_at: string;
+  ends_at: string | null;
+  location: string | null;
+  contact_id: string | null;
+  deal_id: string | null;
+  product_id: string | null;
+};
 
 export function contactName(c: Pick<Contact, "first_name" | "last_name">): string {
   return [c.first_name, c.last_name].filter(Boolean).join(" ");

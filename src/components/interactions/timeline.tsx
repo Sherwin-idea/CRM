@@ -15,9 +15,11 @@ import { toast } from "sonner";
 import { DueBadge } from "@/components/due-badge";
 import { PersonAvatar } from "@/components/person-avatar";
 import { Button } from "@/components/ui/button";
-import { deleteInteraction, setFollowUpDone } from "@/app/(app)/contacts/[id]/interaction-actions";
+import Link from "next/link";
+import { deleteInteraction, setFollowUpDone } from "@/app/(app)/interactions/actions";
 import { formatDate, formatDateTime } from "@/lib/dates";
-import { INTERACTION_TYPE_LABELS, type Interaction, type InteractionType, type Profile } from "@/lib/types";
+import { INTERACTION_TYPE_LABELS, contactName, type InteractionType, type Profile } from "@/lib/types";
+import type { InteractionWithLinks } from "@/lib/data/interactions";
 
 const ICONS: Record<InteractionType, LucideIcon> = {
   email: MailIcon,
@@ -27,7 +29,19 @@ const ICONS: Record<InteractionType, LucideIcon> = {
   note: StickyNoteIcon,
 };
 
-export function Timeline({ items, people }: { items: Interaction[]; people: Profile[] }) {
+/**
+ * `on` says which page this timeline is on, so each item can link to the OTHER thing it belongs to
+ * (on a contact page: its deal; on a deal page: its contact).
+ */
+export function Timeline({
+  items,
+  people,
+  on,
+}: {
+  items: InteractionWithLinks[];
+  people: Profile[];
+  on: "contact" | "deal";
+}) {
   const byId = new Map(people.map((p) => [p.id, p]));
   if (items.length === 0) {
     return <p className="text-sm text-muted-foreground">Nothing logged yet.</p>;
@@ -35,13 +49,13 @@ export function Timeline({ items, people }: { items: Interaction[]; people: Prof
   return (
     <ol className="relative flex flex-col gap-5 border-l pl-6">
       {items.map((it) => (
-        <TimelineItem key={it.id} item={it} author={it.created_by ? byId.get(it.created_by) : undefined} />
+        <TimelineItem key={it.id} item={it} on={on} author={it.created_by ? byId.get(it.created_by) : undefined} />
       ))}
     </ol>
   );
 }
 
-function TimelineItem({ item, author }: { item: Interaction; author?: Profile }) {
+function TimelineItem({ item, author, on }: { item: InteractionWithLinks; author?: Profile; on: "contact" | "deal" }) {
   const Icon = ICONS[item.type];
   const [pending, start] = useTransition();
 
@@ -59,6 +73,16 @@ function TimelineItem({ item, author }: { item: Interaction; author?: Profile })
             {author.display_name}
           </span>
         )}
+        {on === "contact" && item.deal && (
+          <Link href={`/deals/${item.deal.id}`} className="text-muted-foreground underline-offset-4 hover:underline">
+            · deal: {item.deal.name}
+          </Link>
+        )}
+        {on === "deal" && item.contact && (
+          <Link href={`/contacts/${item.contact.id}`} className="text-muted-foreground underline-offset-4 hover:underline">
+            · with {contactName(item.contact)}
+          </Link>
+        )}
       </div>
       <p className="mt-1 text-sm whitespace-pre-wrap">{item.summary}</p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -73,7 +97,7 @@ function TimelineItem({ item, author }: { item: Interaction; author?: Profile })
             variant="ghost"
             size="xs"
             disabled={pending}
-            onClick={() => start(() => setFollowUpDone(item.id, item.contact_id, !item.follow_up_done))}
+            onClick={() => start(() => setFollowUpDone(item.id, !item.follow_up_done))}
           >
             <CheckIcon /> {item.follow_up_done ? "Undo" : "Mark done"}
           </Button>
@@ -86,7 +110,7 @@ function TimelineItem({ item, author }: { item: Interaction; author?: Profile })
           onClick={() => {
             if (!confirm("Delete this interaction? This can't be undone.")) return;
             start(async () => {
-              await deleteInteraction(item.id, item.contact_id);
+              await deleteInteraction(item.id);
               toast("Interaction deleted");
             });
           }}
