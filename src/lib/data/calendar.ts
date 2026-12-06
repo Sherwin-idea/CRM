@@ -13,7 +13,7 @@ export type CalendarItem = {
   color: string;
   textColor?: string;
   url?: string;
-  extendedProps: { source: "event" | "task" | "followup" | "deal"; event?: CalendarEvent; detail?: string };
+  extendedProps: { source: "event" | "task" | "followup" | "deal" | "google"; event?: CalendarEvent; detail?: string };
 };
 
 const EVENT_COLORS: Record<EventKind, string> = {
@@ -29,6 +29,8 @@ export const LEGEND = [
   { label: "Follow-up", color: "#0891b2" },
   { label: "Deal expected to close", color: "#16a34a" },
 ];
+export const GOOGLE_COLOR = "#9ca3af";
+export const GOOGLE_LEGEND = { label: "Your Google Calendar (view only)", color: GOOGLE_COLOR };
 
 /**
  * Everything happening between two dates (YYYY-MM-DD, end exclusive):

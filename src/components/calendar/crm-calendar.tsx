@@ -52,6 +52,9 @@ export function CrmCalendar({ links, legend }: { links: { contacts: Option[]; de
     try {
       const res = await fetch(`/api/calendar?start=${ymd(info.start)}&end=${ymd(info.end)}`, { cache: "no-store" });
       if (!res.ok) throw new Error(`Calendar didn't load (${res.status})`);
+      if (res.headers.get("X-Google-Calendar") === "unavailable") {
+        toast.warning("Couldn't load your Google Calendar events right now.", { id: "google-calendar" });
+      }
       ok(await res.json());
     } catch (e) {
       toast.error((e as Error).message);
@@ -69,6 +72,7 @@ export function CrmCalendar({ links, legend }: { links: { contacts: Option[]; de
     arg.jsEvent.preventDefault();
     const props = arg.event.extendedProps as CalendarItem["extendedProps"];
     if (props.source === "event" && props.event) setDraft({ event: props.event });
+    else if (props.source === "google" && arg.event.url) window.open(arg.event.url, "_blank", "noopener"); // edit it in Google
     else if (arg.event.url) router.push(arg.event.url);
   }
 

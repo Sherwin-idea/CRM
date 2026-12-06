@@ -3,19 +3,24 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { getCurrentProfile, getProfiles } from "@/lib/auth";
 import { listChannels } from "@/lib/data/catalog";
 import { getSettings, listLedgerCategories } from "@/lib/data/money";
+import { googleConfigured } from "@/lib/google/config";
+import { can, getConnection } from "@/lib/google/connection";
 import { ChannelsEditor } from "./channels-editor";
+import { GoogleAccount } from "./google-account";
 import { CategoriesEditor, GstForm } from "./money-settings";
 import { ChangePasscodeForm, ProfileForm, ResetPartnerForm } from "./settings-forms";
 
 export const metadata = { title: "Settings" };
 
-export default async function SettingsPage() {
-  const [me, people, channels, settings, categories] = await Promise.all([
-    getCurrentProfile(),
+export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
+  const sp = await searchParams;
+  const me = await getCurrentProfile();
+  const [people, channels, settings, categories, google] = await Promise.all([
     getProfiles(),
     listChannels(),
     getSettings(),
     listLedgerCategories(),
+    getConnection(me.id),
   ]);
   const partner = people.find((p) => p.id !== me.id);
 
@@ -30,6 +35,28 @@ export default async function SettingsPage() {
           </CardHeader>
           <CardContent>
             <ProfileForm me={me} />
+          </CardContent>
+        </Card>
+        <Card id="google">
+          <CardHeader>
+            <CardTitle>Your Google account</CardTitle>
+            <CardDescription>Gmail and Google Calendar. Each of you connects your own.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <GoogleAccount
+              configured={googleConfigured()}
+              connection={
+                google && {
+                  email: google.email,
+                  lastError: google.lastError,
+                  gmailRead: can(google, "gmailRead"),
+                  gmailSend: can(google, "gmailSend"),
+                  calendar: can(google, "calendar"),
+                }
+              }
+              result={typeof sp.google === "string" ? sp.google : undefined}
+              message={typeof sp.message === "string" ? sp.message : undefined}
+            />
           </CardContent>
         </Card>
         <Card>
@@ -85,7 +112,7 @@ export default async function SettingsPage() {
           </CardContent>
         </Card>
         <p className="text-xs text-muted-foreground">
-          Gmail, Google Calendar and store connection settings arrive in later phases.
+          A live store connection can be added once you choose a store platform. Until then, use Orders → Import.
         </p>
       </div>
     </>

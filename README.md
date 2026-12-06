@@ -2,7 +2,7 @@
 
 A private, two-person CRM for our online print-on-demand business: contacts, orders, profit tracking, tasks, Gmail and more. It runs on desktop and phone.
 
-> **Status:** Phase 6 done: import orders from a CSV file (any store). A live store connection comes once the platform is chosen.
+> **Status:** Phase 7 done: Gmail and Google Calendar (each person connects their own Google account in Settings). A live store connection comes once the platform is chosen.
 > **Live site:** https://crm-red-kappa-83.vercel.app
 > The name "CRM" is a placeholder. Change `NEXT_PUBLIC_APP_NAME` once we pick a name.
 
@@ -20,6 +20,7 @@ A private, two-person CRM for our online print-on-demand business: contacts, ord
 | **Supabase** | Our shared database (Postgres) and logins. Database `crm-db`, region Canada (Central), created and managed through Vercel → Storage | Free tier |
 | **Vercel** | Hosts the website at a public URL and rebuilds it on every GitHub push. Project `crm` | Free (Hobby) |
 | **GitHub** | Stores the code and its history | Free |
+| **Google Cloud** (Gmail API, Google Calendar API) | Lets each of us connect our own Gmail and Google Calendar. Project "CRM" in Google Cloud Console | Free |
 
 ---
 
@@ -165,6 +166,47 @@ It runs ~45 checks (including importing and undoing orders) inside a transaction
 
 ---
 
+## Gmail and Google Calendar
+
+Each of you connects **your own** Google account in **Settings → Your Google account → Connect Google account**.
+
+- **Contact page → Emails:** your 10 latest emails with that contact's address, read live from your Gmail
+  (only you see yours). **Log** adds one to the Interactions timeline; the same email can't be logged twice.
+  Click a subject to open the conversation in Gmail.
+- **Contact page → Send email:** writes a plain-text email from your Gmail. It's logged on the timeline
+  automatically, with an optional follow-up date.
+- **Calendar → Google:** events you add, edit or delete in the CRM are copied to the Google Calendar of the
+  person who created them, so you get Google's reminders on your phone. Change CRM events in the CRM; edits made
+  to the copy in Google aren't copied back.
+- **Google → Calendar:** your own Google events show on the CRM calendar in grey, view-only. Click one to open it
+  in Google Calendar. (The CRM's own copies are hidden there so nothing shows twice.)
+- If Google is unreachable, everything else still works and a yellow message says what didn't sync.
+
+**Privacy and safety**
+
+- The app asks for only: read Gmail, send Gmail, and edit calendar events. Gmail searches only for the contact's
+  address, but Google's "read" permission technically covers the whole mailbox.
+- Google gives the app a long-lived key per person. It's stored **encrypted** (with `GOOGLE_TOKEN_KEY`) in the
+  `google_connections` table, which browsers can't read at all, even when signed in.
+- **Disconnect** (in Settings) cancels the key at Google and deletes it here. You can also remove access from
+  your Google account: myaccount.google.com → Security → Third-party connections.
+- The app is **unverified** by Google (verification costs money for apps that read mail and isn't needed for
+  our own use). When connecting, Google shows "Google hasn't verified this app": click **Advanced → Go to CRM**.
+  Leave all the boxes ticked; untick one and that feature stays off (Settings shows which).
+
+**One-time Google Cloud setup** (already done; repeat only on a new Google Cloud project)
+
+1. console.cloud.google.com → new project **CRM** → APIs & Services → Library → enable **Gmail API** and
+   **Google Calendar API**.
+2. **Google Auth Platform → Branding:** app name, support email. **Audience:** External, then **Publish app**
+   (status "In production"; in "Testing" Google disconnects everyone every 7 days).
+   **Data Access:** add the scopes `gmail.readonly`, `gmail.send`, `calendar.events`.
+3. **Clients → Create client → Web application**, with these **Authorized redirect URIs**:
+   `https://crm-red-kappa-83.vercel.app/api/google/callback` and `http://localhost:3000/api/google/callback`.
+4. Put the client ID and secret in Vercel (see Environment variables), redeploy, and `vercel env pull`.
+
+---
+
 ## Run it on this computer
 
 This project uses a **portable copy of Node.js** stored in `.tools/node` (nothing is installed into Windows).
@@ -228,8 +270,14 @@ npx vercel env pull .env.local # re-run whenever keys change in Vercel
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or `…_ANON_KEY`) | No* | Key the browser uses to talk to Supabase. Safe to expose: the database's security rules decide what it can do. |
 | `SUPABASE_SECRET_KEY` (or `SUPABASE_SERVICE_ROLE_KEY`) | **Yes** | Full-access database key, server code only (creating logins, passcode lockouts) |
 | `POSTGRES_URL_NON_POOLING` | **Yes** | Direct database connection, used only by `npm run db:migrate` |
+| `GOOGLE_CLIENT_ID` | No | Identifies this app to Google (Google Cloud → Clients) |
+| `GOOGLE_CLIENT_SECRET` | **Yes** | The app's password with Google (same page). Added to Vercel by hand |
+| `GOOGLE_TOKEN_KEY` | **Yes** | Encrypts the Google keys we store. 32 random bytes as base64. **Never change it** once people have connected (they'd have to reconnect). Make one with `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` |
 
-The app accepts either name in each row, because Vercel's Supabase integration has used both.
+The app accepts either name in the Supabase rows, because Vercel's Supabase integration has used both.
+The three `GOOGLE_` settings are added by hand in **Vercel → project → Settings → Environment Variables**
+(tick Production, Preview and Development), then copied here with `vercel env pull`. Without them the app
+works normally and Settings says Google isn't set up.
 
 \* Anything starting with `NEXT_PUBLIC_` ends up in the browser. Never put a secret in a `NEXT_PUBLIC_` variable.
 
@@ -280,10 +328,11 @@ src/
       companies/        List, new, detail, edit
       products/         Catalog, new, detail (margin, stock, restock/adjust), edit
       inventory/        In-house stock levels, low-stock alerts, stock value
-      settings/         Name, colour, passcodes, sales channels & fees
+      settings/         Name, colour, passcodes, Google account, sales channels & fees
     (print)/            Printable pages without the app frame (project progress report)
     signout/            Clears a sign-in that no longer matches a person
-    api/calendar/       Feeds the calendar (signed-in only)
+    api/calendar/       Feeds the calendar, plus your Google events (signed-in only)
+    api/google/         connect = send you to Google's approval page; callback = Google sends you back here
     api/reports/        CSV downloads for report tables (signed-in only)
       */actions.ts      "Server actions": the code that saves/deletes things, always checks you're signed in
   components/
@@ -300,6 +349,8 @@ src/
     photos.ts           Product photo storage (bucket "product-photos")
     report-range.ts     Report periods (this month, year to date, custom?)
     report-table.ts     Report table shape, cell formatting, CSV export
+    google/             Gmail + Google Calendar: config (settings, permissions), crypto (key encryption),
+                        connection (sign-in, keys, calling Google), gmail, calendar, mime (building emails)
     order-import.ts     Reading CSV files, guessing columns, turning rows into orders (store-independent)
     types.ts            Shapes of database rows + dropdown labels (types, statuses, sources)
     data/               Reading data for pages (contacts, interactions, catalog, orders, tasks, deals, calendar, money, projects,
@@ -320,5 +371,5 @@ src/
 - [x] **Phase 4:** Budgeting, Projects, progress reports
 - [x] **Phase 5:** Dashboard and Reports with CSV export
 - [x] **Phase 6:** Store integration: CSV order import from any store (live connection once a platform is chosen)
-- [ ] **Phase 7:** Gmail and Google Calendar
+- [x] **Phase 7:** Gmail (read, log, send) and two-way Google Calendar
 - [ ] **Phase 8:** Phone app polish (PWA), quick-add, final testing

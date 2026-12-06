@@ -1,14 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { z } from "zod";
 import { getCurrentProfile } from "@/lib/auth";
 import { localInputToISO } from "@/lib/dates";
 import { type ActionState, fieldErrorsFrom, text } from "@/lib/form";
+import { pushEvent, removeEvent } from "@/lib/google/calendar";
 import { createClient } from "@/lib/supabase/server";
-import { EVENT_KINDS } from "@/lib/types";
+import { EVENT_KINDS, type CalendarEvent } from "@/lib/types";
 
-export type EventState = (ActionState & { ok?: number }) | undefined;
+export type EventState = (ActionState & { ok?: number; warning?: string }) | undefined;
 
 const date = z.iso.date("Pick a date.");
 const time = z.string().regex(/^\d{2}:\d{2}$/, "Pick a time.");
@@ -92,23 +94,54 @@ function refresh() {
   revalidatePath("/");
 }
 
+/** This site's address (for the "from the CRM" link in Google Calendar). */
+async function appUrl(): Promise<string | null> {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  return host ? `${h.get("x-forwarded-proto") ?? "https"}://${host}` : null;
+}
+
+type StoredEvent = CalendarEvent & { created_by: string | null; google_event_id: string | null };
+
 export async function saveEvent(id: string | null, _prev: EventState, formData: FormData): Promise<EventState> {
   const me = await getCurrentProfile();
   const result = toRow(formData);
   if (!("row" in result)) return result;
   const supabase = await createClient();
-  const { error } = id
-    ? await supabase.from("events").update(result.row).eq("id", id)
-    : await supabase.from("events").insert({ ...result.row, created_by: me.id });
+  const { data: saved, error } = id
+    ? await supabase.from("events").update(result.row).eq("id", id).select("*").single()
+    : await supabase.from("events").insert({ ...result.row, created_by: me.id }).select("*").single();
   if (error) return { error: `Couldn't save: ${error.message}` };
+
+  // Copy to the creator's Google Calendar (if they've connected it). The CRM event is saved either way.
+  let warning: string | undefined;
+  try {
+    const event = saved as StoredEvent;
+    const googleId = await pushEvent(event, await appUrl());
+    if (googleId && googleId !== event.google_event_id) {
+      await supabase.from("events").update({ google_event_id: googleId }).eq("id", event.id);
+    }
+  } catch (e) {
+    warning = `Saved, but Google Calendar wasn't updated. ${(e as Error).message}`;
+  }
   refresh();
-  return { ok: Date.now() };
+  return { ok: Date.now(), warning };
 }
 
-export async function deleteEvent(id: string): Promise<{ error: string } | void> {
+export async function deleteEvent(id: string): Promise<{ error?: string; warning?: string } | void> {
   await getCurrentProfile();
   const supabase = await createClient();
-  const { error } = await supabase.from("events").delete().eq("id", id);
+  const { data: gone, error } = await supabase
+    .from("events")
+    .delete()
+    .eq("id", id)
+    .select("created_by, google_event_id")
+    .single();
   if (error) return { error: `Couldn't delete: ${error.message}` };
   refresh();
+  try {
+    await removeEvent(gone.created_by, gone.google_event_id);
+  } catch (e) {
+    return { warning: `Deleted, but the Google Calendar copy is still there. ${(e as Error).message}` };
+  }
 }

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PencilIcon, PlusIcon } from "lucide-react";
@@ -19,6 +20,7 @@ import { getContact } from "@/lib/data/contacts";
 import { listInteractions } from "@/lib/data/interactions";
 import { customerHistory } from "@/lib/data/orders";
 import { CustomerHistory } from "@/components/contacts/customer-history";
+import { ContactEmails, ContactEmailsLoading } from "@/components/contacts/contact-emails";
 import { formatDateTime, nowLocalInput } from "@/lib/dates";
 import { CONTACT_TYPE_LABELS, contactName } from "@/lib/types";
 import { deleteContact } from "../actions";
@@ -154,15 +156,20 @@ export default async function ContactPage({ params }: PageProps<"/contacts/[id]"
           </Card>
         </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Interactions</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-8">
-            <InteractionForm action={logInteraction.bind(null, { contactId: id })} nowLocal={nowLocalInput()} />
-            <Timeline items={interactions} people={people} on="contact" />
-          </CardContent>
-        </Card>
+        <div className="flex min-w-0 flex-col gap-6">
+          <Suspense fallback={<ContactEmailsLoading />}>
+            <ContactEmails contactId={id} email={contact.email} name={contactName(contact)} />
+          </Suspense>
+          <Card>
+            <CardHeader>
+              <CardTitle>Interactions</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-8">
+              <InteractionForm action={logInteraction.bind(null, { contactId: id })} nowLocal={nowLocalInput()} />
+              <Timeline items={interactions} people={people} on="contact" />
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </>
   );

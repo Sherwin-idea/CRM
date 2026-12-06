@@ -55,10 +55,11 @@ function EventForm({ draft, onSaved, links }: { draft: EventDraft; onSaved: () =
 
   useEffect(() => {
     if (state?.ok) {
-      toast.success(e ? "Event saved" : "Event added");
+      if (state.warning) toast.warning(state.warning);
+      else toast.success(e ? "Event saved" : "Event added");
       onSaved();
     }
-  }, [state?.ok, e, onSaved]);
+  }, [state?.ok, state?.warning, e, onSaved]);
 
   const startDate = e ? toISODate(new Date(e.starts_at)) : draft.date;
   const endDate = e?.ends_at ? toISODate(new Date(e.ends_at)) : "";
@@ -122,7 +123,8 @@ function EventForm({ draft, onSaved, links }: { draft: EventDraft; onSaved: () =
                 const r = await deleteEvent(e.id);
                 if (r?.error) toast.error(r.error);
                 else {
-                  toast("Event deleted");
+                  if (r?.warning) toast.warning(r.warning);
+                  else toast("Event deleted");
                   onSaved();
                 }
               });
