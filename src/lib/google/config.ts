@@ -13,10 +13,16 @@ export const SCOPES = {
 } as const;
 export const REQUESTED_SCOPES = ["openid", "email", SCOPES.gmailRead, SCOPES.gmailSend, SCOPES.calendar];
 
+/** A setting without invisible extras (Windows tools can add a "byte order mark" or line break when pasting). */
+function clean(value: string | undefined): string | undefined {
+  const v = value?.replace(/^﻿/, "").trim();
+  return v || undefined;
+}
+
 export function googleClient() {
-  const id = process.env.GOOGLE_CLIENT_ID;
-  const secret = process.env.GOOGLE_CLIENT_SECRET;
-  const key = process.env.GOOGLE_TOKEN_KEY;
+  const id = clean(process.env.GOOGLE_CLIENT_ID);
+  const secret = clean(process.env.GOOGLE_CLIENT_SECRET);
+  const key = clean(process.env.GOOGLE_TOKEN_KEY);
   if (!id || !secret || !key) return null;
   return { id, secret, key };
 }
