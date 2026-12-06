@@ -310,6 +310,7 @@ scripts/
 supabase/migrations/    Database structure, as numbered SQL files
 src/
   proxy.ts              Runs before every page: keeps you signed in, sends signed-out visitors to /login
+  app/privacy/          Public privacy policy (Google requires one for Gmail/Calendar access)
   app/                  The pages. Each folder is a URL (e.g. app/(app)/contacts → /contacts)
     layout.tsx          Outermost frame (fonts, page titles, pop-up messages)
     (auth)/             Pages you see signed OUT: /login, /setup, plus sign-in/out code (actions.ts)

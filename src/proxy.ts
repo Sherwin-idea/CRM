@@ -1,11 +1,11 @@
 // Runs before every page request.
 // 1. Keeps the login session fresh (Supabase tokens expire and get renewed here).
-// 2. Sends signed-out visitors to /login. Only /login, /setup and /signout are open to everyone.
+// 2. Sends signed-out visitors to /login. Only /login, /setup, /signout and /privacy are open to everyone.
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabasePublicKey, supabaseUrl } from "@/lib/supabase/env";
 
-const PUBLIC_PATHS = ["/login", "/setup", "/signout"];
+const PUBLIC_PATHS = ["/login", "/setup", "/signout", "/privacy"];
 
 export async function proxy(request: NextRequest) {
   const url = supabaseUrl();
