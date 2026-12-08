@@ -2,7 +2,7 @@
 
 A private, two-person CRM for our online print-on-demand business: contacts, orders, profit tracking, tasks, Gmail and more. It runs on desktop and phone.
 
-> **Status:** Phase 7 done: Gmail and Google Calendar (each person connects their own Google account in Settings). A live store connection comes once the platform is chosen.
+> **Status:** Phase 7 done: Gmail and Google Calendar (each person connects their own Google account in Settings). Dark mode added. A live store connection comes once the platform is chosen.
 > **Live site:** https://crm-red-kappa-83.vercel.app
 > The name "CRM" is a placeholder. Change `NEXT_PUBLIC_APP_NAME` once we pick a name.
 
@@ -207,6 +207,20 @@ Each of you connects **your own** Google account in **Settings → Your Google a
 
 ---
 
+## Light and dark mode
+
+Choose **Light**, **Dark** or **Match my device** from your avatar menu (bottom of the sidebar on a computer,
+top-right on a phone) or in **Settings → Appearance**. "Match my device" is the default: the app follows your
+phone or computer's own setting and switches with it.
+
+- The choice is saved **in this browser only** (each phone or computer remembers its own), not in the database.
+- Pages open already in the right colours (a small script runs before the page appears, so no white flash).
+- Printable project reports always stay light, so they print on white paper.
+- How it works: the `next-themes` package adds `class="dark"` to the page; colours come from the
+  light and dark lists at the top of `src/app/globals.css`.
+
+---
+
 ## Run it on this computer
 
 This project uses a **portable copy of Node.js** stored in `.tools/node` (nothing is installed into Windows).
@@ -338,7 +352,9 @@ src/
       */actions.ts      "Server actions": the code that saves/deletes things, always checks you're signed in
   components/
     ui/                 shadcn/ui building blocks (button, card, input…)
-    app-shell/          Sidebar, bottom tabs, account menu
+    app-shell/          Sidebar, bottom tabs, account menu (with light / dark choice)
+    theme-provider.tsx  Turns on light / dark / match-my-device
+    theme-choice.tsx    The Light / Dark / Match my device buttons
     contacts/ companies/ interactions/ products/ inventory/ orders/ tasks/ deals/ calendar/ money/ projects/ reports/   Per-feature pieces
     kanban.tsx          Reusable drag-and-drop board (tasks and deals)
   lib/
@@ -373,4 +389,5 @@ src/
 - [x] **Phase 5:** Dashboard and Reports with CSV export
 - [x] **Phase 6:** Store integration: CSV order import from any store (live connection once a platform is chosen)
 - [x] **Phase 7:** Gmail (read, log, send) and two-way Google Calendar
+- [x] **Extra:** Dark mode (light, dark or match my device)
 - [ ] **Phase 8:** Phone app polish (PWA), quick-add, final testing

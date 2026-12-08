@@ -198,7 +198,7 @@ export function ImportWizard({
       <Card>
         <CardContent className="flex flex-col gap-3 pt-6">
           <p className="flex items-center gap-2 text-lg font-semibold">
-            <CheckCircle2Icon className="size-5 text-emerald-600" /> Imported {result.imported} {result.imported === 1 ? "order" : "orders"}
+            <CheckCircle2Icon className="size-5 text-emerald-600 dark:text-emerald-400" /> Imported {result.imported} {result.imported === 1 ? "order" : "orders"}
           </p>
           <ul className="list-inside list-disc text-sm text-muted-foreground">
             {result.skipped > 0 && <li>{result.skipped} skipped because they were already imported</li>}

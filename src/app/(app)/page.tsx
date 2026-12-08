@@ -177,7 +177,7 @@ export default async function HomePage() {
                 <li key={s.stage} className="grid grid-cols-[6.5rem_1fr_auto] items-center gap-3">
                   <span className="text-muted-foreground">{s.stage}</span>
                   <span className="h-3 overflow-hidden rounded-r bg-muted/60" aria-hidden>
-                    <span className="block h-full rounded-r" style={{ width: `${(s.value / maxStage) * 100}%`, backgroundColor: "#257de0" }} />
+                    <span className="block h-full rounded-r bg-[#257de0] dark:bg-[#338ced]" style={{ width: `${(s.value / maxStage) * 100}%` }} />
                   </span>
                   <span className="text-right tabular-nums">
                     {formatMoney(s.value)} <span className="text-xs text-muted-foreground">({s.count})</span>

@@ -172,7 +172,7 @@ export default async function OrderPage({ params }: PageProps<"/orders/[id]">) {
                         {e.category?.name}
                         {e.gst_cents > 0 && <span className="text-muted-foreground"> · plus {formatMoney(e.gst_cents)} tax collected, tracked separately</span>}
                       </span>
-                      <span className={cn("font-medium", e.kind === "income" ? "text-emerald-600" : "text-foreground")}>
+                      <span className={cn("font-medium", e.kind === "income" ? "text-emerald-600 dark:text-emerald-400" : "text-foreground")}>
                         {e.kind === "income" ? "+" : "−"}{formatMoney(e.amount_cents)}
                       </span>
                     </li>

@@ -81,7 +81,7 @@ export function GoogleAccount({ configured, connection, result, message }: Props
         <ul className="flex flex-col gap-1">
           {perms.map(([label, ok]) => (
             <li key={label} className={`flex items-center gap-2 ${ok ? "" : "text-muted-foreground"}`}>
-              {ok ? <CheckIcon className="size-4 text-green-600" /> : <XIcon className="size-4" />} {label}
+              {ok ? <CheckIcon className="size-4 text-green-600 dark:text-green-400" /> : <XIcon className="size-4" />} {label}
               {!ok && " (not allowed: reconnect and tick its box to turn it on)"}
             </li>
           ))}

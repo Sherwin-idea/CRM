@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTheme } from "next-themes";
 import { LogOutIcon, SettingsIcon } from "lucide-react";
 import {
   DropdownMenu,
@@ -8,13 +9,18 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { PersonAvatar } from "@/components/person-avatar";
+import { THEME_OPTIONS, useMounted } from "@/components/theme-choice";
 import { signOut } from "@/app/(auth)/actions";
 
 export function UserMenu({ name, color }: { name: string; color: string }) {
+  const { theme, setTheme } = useTheme();
+  const mounted = useMounted();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -23,9 +29,20 @@ export function UserMenu({ name, color }: { name: string; color: string }) {
       >
         <PersonAvatar name={name} color={color} />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-44">
+      <DropdownMenuContent align="end" className="min-w-52">
         <DropdownMenuGroup>
           <DropdownMenuLabel>Signed in as {name}</DropdownMenuLabel>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Appearance</DropdownMenuLabel>
+          <DropdownMenuRadioGroup value={mounted ? (theme ?? "system") : ""} onValueChange={(v) => setTheme(String(v))}>
+            {THEME_OPTIONS.map(({ value, label, Icon }) => (
+              <DropdownMenuRadioItem key={value} value={value} closeOnClick>
+                <Icon /> {label}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem render={<Link href="/settings" />}>

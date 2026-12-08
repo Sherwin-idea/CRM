@@ -188,7 +188,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
                           {formatDateTime(mv.created_at)}
                           {mv.created_by && byId.get(mv.created_by) ? ` · ${byId.get(mv.created_by)}` : ""}
                         </TableCell>
-                        <TableCell className={cn("font-medium", mv.qty_change < 0 ? "text-destructive" : "text-emerald-600")}>
+                        <TableCell className={cn("font-medium", mv.qty_change < 0 ? "text-destructive" : "text-emerald-600 dark:text-emerald-400")}>
                           {mv.qty_change > 0 ? `+${mv.qty_change}` : mv.qty_change}
                         </TableCell>
                         <TableCell className="text-sm whitespace-normal">

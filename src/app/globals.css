@@ -2,7 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is(.dark *):not(.print-page, .print-page *));
 
 @theme inline {
   --color-background: var(--background);
@@ -48,7 +48,9 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Light colours (the default). */
 :root {
+  color-scheme: light;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -83,7 +85,9 @@
   --sidebar-ring: oklch(0.708 0 0);
 }
 
-.dark {
+/* Dark colours. Printable pages (project reports) stay light. */
+.dark:not(:has(.print-page)) {
+  color-scheme: dark;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -153,7 +157,7 @@
   --viz-ink-2: #666666;
   --viz-hover: rgba(11, 11, 11, 0.04);
 }
-.dark .viz-root {
+.dark .viz-root:not(.print-page *) {
   --viz-series-1: #338ced;
   --viz-series-2: #e76624;
   --viz-grid: #303030;

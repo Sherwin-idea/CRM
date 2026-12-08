@@ -6,6 +6,7 @@ import { getSettings, listLedgerCategories } from "@/lib/data/money";
 import { googleConfigured } from "@/lib/google/config";
 import { can, getConnection } from "@/lib/google/connection";
 import { ChannelsEditor } from "./channels-editor";
+import { ThemeChoice } from "@/components/theme-choice";
 import { GoogleAccount } from "./google-account";
 import { CategoriesEditor, GstForm } from "./money-settings";
 import { ChangePasscodeForm, ProfileForm, ResetPartnerForm } from "./settings-forms";
@@ -35,6 +36,17 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           </CardHeader>
           <CardContent>
             <ProfileForm me={me} />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Appearance</CardTitle>
+            <CardDescription>
+              Light, dark, or follow your phone or computer&apos;s setting. Saved on this device only.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ThemeChoice />
           </CardContent>
         </Card>
         <Card id="google">

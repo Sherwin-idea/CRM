@@ -175,7 +175,7 @@ export function OrderForm({ action, initial, isEdit, products, channels, contact
                   />
                 )}
                 {p?.fulfillment === "inhouse" && Number(l.quantity) > p.stock_qty && (
-                  <p className="text-xs text-amber-600">Only {p.stock_qty} in stock.</p>
+                  <p className="text-xs text-amber-600 dark:text-amber-400">Only {p.stock_qty} in stock.</p>
                 )}
               </Field>
               <Field label={i === 0 ? "Qty" : ""} htmlFor={`q-${l.key}`}>
